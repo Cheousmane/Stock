@@ -2,9 +2,20 @@
 
 declare(strict_types=1);
 
-use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Api\v1\ActivityLogController;
+use App\Http\Controllers\Api\v1\Admin\AdminActivityLogController;
+use App\Http\Controllers\Api\v1\Admin\AdminAuditLogController;
+use App\Http\Controllers\Api\v1\Admin\AdminCompanyController;
+use App\Http\Controllers\Api\v1\Admin\AdminLoginLogController;
+use App\Http\Controllers\Api\v1\Admin\AdminSubscriptionController;
+use App\Http\Controllers\Api\v1\Admin\AdminUserController;
+use App\Http\Controllers\Api\v1\Admin\SuperAdminDashboardController;
+use App\Http\Controllers\Api\v1\AnalyticsController;
 use App\Http\Controllers\Api\v1\AuthController;
+use App\Http\Controllers\Api\v1\CapitalController;
 use App\Http\Controllers\Api\v1\CategoryController;
+use App\Http\Controllers\Api\v1\CompanyController;
+use App\Http\Controllers\Api\v1\CreditNoteController;
 use App\Http\Controllers\Api\v1\CustomerController;
 use App\Http\Controllers\Api\v1\DashboardController;
 use App\Http\Controllers\Api\v1\DeliveryNoteController;
@@ -12,56 +23,66 @@ use App\Http\Controllers\Api\v1\DeliveryNotePdfController;
 use App\Http\Controllers\Api\v1\EventController;
 use App\Http\Controllers\Api\v1\ExpenseController;
 use App\Http\Controllers\Api\v1\ExportController;
+use App\Http\Controllers\Api\v1\ImportController;
 use App\Http\Controllers\Api\v1\InvoiceController;
 use App\Http\Controllers\Api\v1\InvoicePdfController;
-use App\Http\Controllers\Api\v1\PayrollController;
+use App\Http\Controllers\Api\v1\PasswordResetController;
 use App\Http\Controllers\Api\v1\PaymentController;
+use App\Http\Controllers\Api\v1\PayrollController;
+use App\Http\Controllers\Api\v1\PosController;
 use App\Http\Controllers\Api\v1\ProductController;
 use App\Http\Controllers\Api\v1\ProductVariantController;
+use App\Http\Controllers\Api\v1\ProfitController;
+use App\Http\Controllers\Api\v1\PurchaseOrderController;
 use App\Http\Controllers\Api\v1\QuoteController;
 use App\Http\Controllers\Api\v1\QuotePdfController;
+use App\Http\Controllers\Api\v1\RoleAndPermissionController;
+use App\Http\Controllers\Api\v1\SettingController;
 use App\Http\Controllers\Api\v1\StockMovementController;
 use App\Http\Controllers\Api\v1\StockTransferController;
 use App\Http\Controllers\Api\v1\StockValuationController;
-use App\Http\Controllers\Api\v1\TaxController;
 use App\Http\Controllers\Api\v1\SubscriptionController;
-use App\Http\Controllers\Api\v1\UserController;
-use App\Http\Controllers\Api\v1\ActivityLogController;
-use App\Http\Controllers\Api\v1\CompanyController;
-use App\Http\Controllers\Api\v1\SettingController;
+use App\Http\Controllers\Api\v1\SupplierController;
+use App\Http\Controllers\Api\v1\SupplierPaymentController;
+use App\Http\Controllers\Api\v1\TaxController;
 use App\Http\Controllers\Api\v1\TourController;
 use App\Http\Controllers\Api\v1\UnitController;
+use App\Http\Controllers\Api\v1\UserController;
 use App\Http\Controllers\Api\v1\WarehouseController;
 use App\Http\Controllers\Api\v1\WebhookEndpointController;
-use App\Http\Controllers\Api\v1\ProfitController;
-use App\Http\Controllers\Api\v1\AnalyticsController;
-use App\Http\Controllers\Api\v1\CapitalController;
-use App\Http\Controllers\Api\v1\PosController;
-use App\Http\Controllers\Api\v1\RoleAndPermissionController;
-use App\Http\Controllers\Api\v1\Admin\SuperAdminDashboardController;
-use App\Http\Controllers\Api\v1\Admin\AdminCompanyController;
-use App\Http\Controllers\Api\v1\Admin\AdminLoginLogController;
-use App\Http\Controllers\Api\v1\Admin\AdminUserController;
-use App\Http\Controllers\Api\v1\Admin\AdminActivityLogController;
-use App\Http\Controllers\Api\v1\Admin\AdminSubscriptionController;
+use Illuminate\Support\Facades\Route;
 
 Route::name('api.v1.')->prefix('v1')->group(function () {
 
     // Registration does not require tenant context (creates new tenant)
     Route::post('/auth/register', [AuthController::class, 'register'])->name('auth.register')->middleware('throttle:10,10');
-Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->name('auth.verify-email')->middleware('throttle:10,10');
-Route::post('/auth/resend-verification', [AuthController::class, 'resendVerification'])->name('auth.resend-verification')->middleware('throttle:3,5');
+    Route::post('/auth/verify-email', [AuthController::class, 'verifyEmail'])->name('auth.verify-email')->middleware('throttle:10,10');
+    Route::post('/auth/resend-verification', [AuthController::class, 'resendVerification'])->name('auth.resend-verification')->middleware('throttle:3,5');
 
     // Login detects tenant from user email (no tenant middleware required)
     Route::post('/auth/login', [AuthController::class, 'login'])->name('auth.login')->middleware('throttle:10,15');
+
+    // Vérification 2FA super-admin (token de challenge requis).
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/auth/2fa/verify', [AuthController::class, 'verifyTwoFactor'])->name('auth.2fa.verify')->middleware('throttle:10,5');
+        Route::post('/auth/2fa/resend', [AuthController::class, 'resendTwoFactor'])->name('auth.2fa.resend')->middleware('throttle:3,5');
+    });
+
+    // Gestion TOTP/codes de secours super-admin (token normal authentifié).
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::post('/auth/2fa/totp/setup', [AuthController::class, 'totpSetup'])->name('auth.2fa.totp.setup')->middleware('throttle:10,5');
+        Route::post('/auth/2fa/totp/confirm', [AuthController::class, 'totpConfirm'])->name('auth.2fa.totp.confirm')->middleware('throttle:10,5');
+        Route::post('/auth/2fa/totp/disable', [AuthController::class, 'totpDisable'])->name('auth.2fa.totp.disable')->middleware('throttle:5,5');
+        Route::post('/auth/2fa/totp/recovery-codes', [AuthController::class, 'totpRecoveryCodesRegenerate'])->name('auth.2fa.totp.recovery')->middleware('throttle:5,5');
+    });
 
     // Google OAuth (ID token verified server-side, creates tenant or links account)
     Route::post('/auth/google/profile', [AuthController::class, 'googleProfile'])->name('auth.google.profile')->middleware('throttle:10,10');
     Route::post('/auth/google', [AuthController::class, 'google'])->name('auth.google')->middleware('throttle:10,10');
 
     // Password reset (no auth required) - rate limited
-    Route::post('/auth/forgot-password', [\App\Http\Controllers\Api\v1\PasswordResetController::class, 'forgot'])->name('auth.forgot-password')->middleware('throttle:3,60');
-    Route::post('/auth/reset-password', [\App\Http\Controllers\Api\v1\PasswordResetController::class, 'reset'])->name('auth.reset-password')->middleware('throttle:5,60');
+    Route::post('/auth/forgot-password', [PasswordResetController::class, 'forgot'])->name('auth.forgot-password')->middleware('throttle:3,60');
+    Route::post('/auth/reset-password', [PasswordResetController::class, 'reset'])->name('auth.reset-password')->middleware('throttle:5,60');
 
     // Public plans (no auth required) - for registration
     Route::get('subscriptions/plans', [SubscriptionController::class, 'plans'])->name('subscriptions.plans')->middleware('throttle:30,1');
@@ -83,6 +104,7 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
         // Products
         Route::apiResource('products', ProductController::class);
         Route::post('products/bulk-delete', [ProductController::class, 'bulkDelete'])->name('products.bulk-delete');
+        Route::post('products/bulk-update', [ProductController::class, 'bulkUpdate'])->name('products.bulk-update');
         Route::post('products/{product}/duplicate', [ProductController::class, 'duplicate'])->name('products.duplicate');
         Route::apiResource('products.variants', ProductVariantController::class)->shallow();
 
@@ -97,27 +119,29 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
         Route::apiResource('customers', CustomerController::class);
 
         // Suppliers
-        Route::post('suppliers/bulk-delete', [\App\Http\Controllers\Api\v1\SupplierController::class, 'bulkDelete'])->name('suppliers.bulk-delete');
-        Route::apiResource('suppliers', \App\Http\Controllers\Api\v1\SupplierController::class);
+        Route::post('suppliers/bulk-delete', [SupplierController::class, 'bulkDelete'])->name('suppliers.bulk-delete');
+        Route::apiResource('suppliers', SupplierController::class);
 
         // Purchase Orders
-        Route::post('purchase-orders/bulk-delete', [\App\Http\Controllers\Api\v1\PurchaseOrderController::class, 'bulkDelete'])->name('purchase-orders.bulk-delete');
-        Route::apiResource('purchase-orders', \App\Http\Controllers\Api\v1\PurchaseOrderController::class);
-        Route::post('purchase-orders/{purchase_order}/receive', [\App\Http\Controllers\Api\v1\PurchaseOrderController::class, 'markAsReceived'])->name('purchase-orders.receive');
+        Route::post('purchase-orders/bulk-delete', [PurchaseOrderController::class, 'bulkDelete'])->name('purchase-orders.bulk-delete');
+        Route::apiResource('purchase-orders', PurchaseOrderController::class);
+        Route::post('purchase-orders/{purchase_order}/receive', [PurchaseOrderController::class, 'markAsReceived'])->name('purchase-orders.receive');
 
         // Supplier Payments
-        Route::apiResource('supplier-payments', \App\Http\Controllers\Api\v1\SupplierPaymentController::class)->only(['index', 'store']);
+        Route::apiResource('supplier-payments', SupplierPaymentController::class)->only(['index', 'store']);
 
         // Credit Notes
-        Route::get('credit-notes/creditable-quantities', [\App\Http\Controllers\Api\v1\CreditNoteController::class, 'creditableQuantities'])->name('credit-notes.creditable-quantities');
-        Route::post('credit-notes/bulk-delete', [\App\Http\Controllers\Api\v1\CreditNoteController::class, 'bulkDelete'])->name('credit-notes.bulk-delete');
-        Route::apiResource('credit-notes', \App\Http\Controllers\Api\v1\CreditNoteController::class);
-        Route::post('credit-notes/{credit_note}/validate', [\App\Http\Controllers\Api\v1\CreditNoteController::class, 'validateCreditNote'])->name('credit-notes.validate');
+        Route::get('credit-notes/summary', [CreditNoteController::class, 'summary'])->name('credit-notes.summary');
+        Route::get('credit-notes/creditable-quantities', [CreditNoteController::class, 'creditableQuantities'])->name('credit-notes.creditable-quantities');
+        Route::post('credit-notes/bulk-delete', [CreditNoteController::class, 'bulkDelete'])->name('credit-notes.bulk-delete');
+        Route::apiResource('credit-notes', CreditNoteController::class);
+        Route::post('credit-notes/{credit_note}/validate', [CreditNoteController::class, 'validateCreditNote'])->name('credit-notes.validate');
 
         // Dashboard
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
         // Invoices
+        Route::get('invoices/summary', [InvoiceController::class, 'summary'])->name('invoices.summary');
         Route::apiResource('invoices', InvoiceController::class);
         Route::post('invoices/bulk-delete', [InvoiceController::class, 'bulkDelete'])->name('invoices.bulk-delete');
         Route::patch('invoices/{invoice}/mark-as-sent', [InvoiceController::class, 'markAsSent'])->name('invoices.mark-as-sent');
@@ -127,6 +151,7 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
         Route::post('invoices/{invoice}/pdf/async', [InvoicePdfController::class, 'exportAsync'])->name('invoices.pdf.async');
 
         // Payments
+        Route::get('payments/summary', [PaymentController::class, 'summary'])->name('payments.summary');
         Route::apiResource('payments', PaymentController::class);
 
         // Stock Transfers
@@ -174,6 +199,9 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
 
         // Roles & Permissions
         Route::get('roles', [RoleAndPermissionController::class, 'roles']);
+        Route::post('roles', [RoleAndPermissionController::class, 'store']);
+        Route::put('roles/{role}', [RoleAndPermissionController::class, 'update']);
+        Route::delete('roles/{role}', [RoleAndPermissionController::class, 'destroy']);
         Route::get('permissions', [RoleAndPermissionController::class, 'permissions']);
 
         // Activity Logs
@@ -201,6 +229,7 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
         Route::get('payroll-runs/{payrollRun}', [PayrollController::class, 'runsShow'])->name('payroll-runs.show');
         Route::post('payroll-runs/{payrollRun}/validate', [PayrollController::class, 'runsValidate'])->name('payroll-runs.validate');
         Route::post('payroll-runs/{payrollRun}/pay', [PayrollController::class, 'runsPay'])->name('payroll-runs.pay');
+        Route::delete('payroll-runs/{payrollRun}', [PayrollController::class, 'runsDestroy'])->name('payroll-runs.destroy');
 
         // Webhook Endpoints
         Route::get('webhook-events', [WebhookEndpointController::class, 'events'])->name('webhook-events');
@@ -270,42 +299,51 @@ Route::post('/auth/resend-verification', [AuthController::class, 'resendVerifica
         Route::post('exports/async/{type}', [ExportController::class, 'exportAsync'])->name('exports.async');
         Route::get('exports/async/{export}/status', [ExportController::class, 'status'])->name('exports.async.status');
         Route::get('exports/async/{export}/download', [ExportController::class, 'download'])->name('exports.async.download');
+
+        // Imports
+        Route::post('imports/products', [ImportController::class, 'importProducts'])->name('imports.products');
+        Route::post('imports/customers', [ImportController::class, 'importCustomers'])->name('imports.customers');
     });
 
     // Super admin routes (global, no tenant scope)
-    Route::middleware(['auth:sanctum', 'admin', 'bindings'])->prefix('admin')->name('admin.')->group(function () {
+    // Limitation de débit dédiée pour réduire les abus sur le panneau sensible.
+    Route::middleware(['auth:sanctum', 'admin', 'bindings', 'throttle:60,1', 'admin.audit'])->prefix('admin')->name('admin.')->group(function () {
         Route::get('/dashboard', [SuperAdminDashboardController::class, 'index'])->name('dashboard');
         Route::get('/companies/stats', [AdminCompanyController::class, 'stats'])->name('companies.stats');
         Route::get('/companies/export', [AdminCompanyController::class, 'export'])->name('companies.export');
         Route::get('/companies', [AdminCompanyController::class, 'index'])->name('companies.index');
         Route::get('/companies/{company}', [AdminCompanyController::class, 'show'])->name('companies.show');
         Route::put('/companies/{company}', [AdminCompanyController::class, 'update'])->name('companies.update');
-        Route::delete('/companies/{company}', [AdminCompanyController::class, 'destroy'])->name('companies.destroy');
-        Route::post('/companies/{company}/suspend', [AdminCompanyController::class, 'suspend'])->name('companies.suspend');
-        Route::post('/companies/{company}/activate', [AdminCompanyController::class, 'activate'])->name('companies.activate');
-        Route::post('/companies/{company}/assign-plan', [AdminCompanyController::class, 'assignPlan'])->name('companies.assign-plan');
+        // Actions sensibles : re-confirmation du mot de passe admin obligatoire.
+        Route::delete('/companies/{company}', [AdminCompanyController::class, 'destroy'])->middleware('admin.confirm')->name('companies.destroy');
+        Route::post('/companies/{company}/suspend', [AdminCompanyController::class, 'suspend'])->middleware('admin.confirm')->name('companies.suspend');
+        Route::post('/companies/{company}/activate', [AdminCompanyController::class, 'activate'])->middleware('admin.confirm')->name('companies.activate');
+        Route::post('/companies/{company}/assign-plan', [AdminCompanyController::class, 'assignPlan'])->middleware('admin.confirm')->name('companies.assign-plan');
 
         // Gestion centralisée des abonnements
         Route::get('/subscriptions', [AdminSubscriptionController::class, 'index'])->name('subscriptions.index');
         Route::get('/subscriptions/plans', [AdminSubscriptionController::class, 'plans'])->name('subscriptions.plans');
-        Route::put('/subscriptions/plans/{plan}', [AdminSubscriptionController::class, 'updatePlan'])->name('subscriptions.plans.update');
+        Route::put('/subscriptions/plans/{plan}', [AdminSubscriptionController::class, 'updatePlan'])->middleware('admin.confirm')->name('subscriptions.plans.update');
         Route::get('/subscriptions/over-quota', [AdminSubscriptionController::class, 'overQuota'])->name('subscriptions.over-quota');
         Route::get('/subscriptions/{company}', [AdminSubscriptionController::class, 'show'])->name('subscriptions.show');
-        Route::post('/subscriptions/{company}/assign', [AdminSubscriptionController::class, 'assign'])->name('subscriptions.assign');
-        Route::post('/subscriptions/{company}/renew', [AdminSubscriptionController::class, 'renew'])->name('subscriptions.renew');
-        Route::post('/subscriptions/{company}/trial/extend', [AdminSubscriptionController::class, 'extendTrial'])->name('subscriptions.trial.extend');
-        Route::post('/subscriptions/{company}/trial/reset', [AdminSubscriptionController::class, 'resetTrial'])->name('subscriptions.trial.reset');
-        Route::post('/subscriptions/{company}/suspend', [AdminSubscriptionController::class, 'suspend'])->name('subscriptions.suspend');
-        Route::post('/subscriptions/{company}/reactivate', [AdminSubscriptionController::class, 'reactivate'])->name('subscriptions.reactivate');
-        Route::post('/subscriptions/{company}/sync-freeze', [AdminSubscriptionController::class, 'syncFreeze'])->name('subscriptions.sync-freeze');
+        Route::post('/subscriptions/{company}/assign', [AdminSubscriptionController::class, 'assign'])->middleware('admin.confirm')->name('subscriptions.assign');
+        Route::post('/subscriptions/{company}/renew', [AdminSubscriptionController::class, 'renew'])->middleware('admin.confirm')->name('subscriptions.renew');
+        Route::post('/subscriptions/{company}/trial/extend', [AdminSubscriptionController::class, 'extendTrial'])->middleware('admin.confirm')->name('subscriptions.trial.extend');
+        Route::post('/subscriptions/{company}/trial/reset', [AdminSubscriptionController::class, 'resetTrial'])->middleware('admin.confirm')->name('subscriptions.trial.reset');
+        Route::post('/subscriptions/{company}/suspend', [AdminSubscriptionController::class, 'suspend'])->middleware('admin.confirm')->name('subscriptions.suspend');
+        Route::post('/subscriptions/{company}/reactivate', [AdminSubscriptionController::class, 'reactivate'])->middleware('admin.confirm')->name('subscriptions.reactivate');
+        Route::post('/subscriptions/{company}/sync-freeze', [AdminSubscriptionController::class, 'syncFreeze'])->middleware('admin.confirm')->name('subscriptions.sync-freeze');
 
         Route::get('/login-logs', [AdminLoginLogController::class, 'index'])->name('login-logs');
         Route::get('/login-logs/export', [AdminLoginLogController::class, 'export'])->name('login-logs.export');
         Route::get('/login-logs/summary', [AdminLoginLogController::class, 'summary'])->name('login-logs.summary');
         Route::get('/activity-logs', [AdminActivityLogController::class, 'index'])->name('activity-logs.index');
         Route::get('/activity-logs/export', [AdminActivityLogController::class, 'export'])->name('activity-logs.export');
+        // Journal dédié des actions sensibles du super-admin (IP, user-agent, avant/après).
+        Route::get('/audit-logs', [AdminAuditLogController::class, 'index'])->name('audit-logs.index');
+        Route::get('/audit-logs/export', [AdminAuditLogController::class, 'export'])->name('audit-logs.export');
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
-        Route::post('/users/{id}/suspend', [AdminUserController::class, 'suspend'])->name('users.suspend');
-        Route::post('/users/{id}/activate', [AdminUserController::class, 'activate'])->name('users.activate');
+        Route::post('/users/{id}/suspend', [AdminUserController::class, 'suspend'])->middleware('admin.confirm')->name('users.suspend');
+        Route::post('/users/{id}/activate', [AdminUserController::class, 'activate'])->middleware('admin.confirm')->name('users.activate');
     });
 });

@@ -1,7 +1,7 @@
 <template>
   <AdminLayout>
     <div class="space-y-4">
-      <BasePageHeader eyebrow="Finance" :title="$t('page.expenses.title')" :subtitle="meta ? $t('page.expenses.total_count', { count: meta.total }) : undefined">
+      <BasePageHeader eyebrow="Finance" :title="$t('page.expenses.title')" :subtitle="meta ? $t('page.expenses.total_count_amount', { count: meta.total, amount: formatXOF(pageTotalAmount) }) : undefined">
         <template #actions>
           <BaseButton variant="secondary" size="sm" @click="exportExcel">
             <ArrowDownTrayIcon class="w-4 h-4" />{{ $t('common.export_excel') }}
@@ -17,7 +17,7 @@
 
       <div class="pro-filterbar">
         <BaseInput v-model="search" :placeholder="$t('page.expenses.search_placeholder')" clearable size="sm" class="flex-1 max-w-xs" />
-        <BaseSelect v-model="category" :options="categoryOptions" size="sm" class="w-52" />
+        <BaseSelect v-model="category" :options="categoryOptions" size="sm" class="w-56" />
         <BaseSelect v-model="perPage" :options="[
           { value: 10, label: '10 / page' },
           { value: 25, label: '25 / page' },
@@ -62,7 +62,7 @@
         >
           <template #cell-description="{ row }">
             <template v-if="row.category === 'supplier_payment'">
-              <p class="text-sm font-medium text-text-primary truncate max-w-[250px]">{{ row.metadata?.supplier_name || row.description }}</p>
+              <p class="text-sm font-medium text-text-primary truncate max-w-[360px]" :title="row.metadata?.supplier_name || row.description">{{ row.metadata?.supplier_name || row.description }}</p>
               <div v-if="row.metadata?.purchase_order_id || row.metadata?.payment_method" class="flex items-center gap-1.5 mt-0.5">
                 <router-link
                   v-if="row.metadata?.purchase_order_id"
@@ -74,7 +74,7 @@
                 <span v-if="row.metadata?.payment_method" class="text-xs text-text-tertiary">· {{ row.metadata.payment_method }}</span>
               </div>
             </template>
-            <p v-else class="text-sm font-medium text-text-primary truncate max-w-[250px]">{{ row.description }}</p>
+            <p v-else class="text-sm font-medium text-text-primary truncate max-w-[360px]" :title="row.description">{{ row.description }}</p>
           </template>
           <template #cell-category="{ row }">
             <BaseBadge v-if="row.category" :variant="row.category === 'supplier_payment' ? 'success' : 'default'">
@@ -83,28 +83,33 @@
             <span v-else class="text-sm text-text-secondary">—</span>
           </template>
           <template #cell-amount="{ row }">
-            <span class="text-sm font-medium text-text-primary">{{ formatXOF(row.amount) }}</span>
+            <span class="text-sm font-bold tabular-nums text-text-primary whitespace-nowrap">{{ formatXOF(row.amount) }}</span>
           </template>
           <template #cell-date="{ row }">
-            <span class="text-sm text-text-secondary">{{ row.date }}</span>
+            <span class="text-sm text-text-secondary whitespace-nowrap">{{ formatDate(row.date) }}</span>
           </template>
           <template #actions="{ row }">
-            <BaseDropdown align="right">
-              <template #default="{ toggle }">
-                <button @click.stop="toggle" class="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors">
-                  <span class="text-text-tertiary"><EllipsisVerticalIcon class="w-4 h-4" /></span>
-                </button>
-              </template>
-              <template #menu>
-                <router-link :to="{ name: 'ExpenseEdit', params: { id: row.id } }" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-primary hover:bg-surface-secondary transition-colors">
-                  <span class="text-text-tertiary"><PencilIcon class="w-4 h-4" /></span>{{ $t('common.edit') }}
-                </router-link>
-                <hr class="my-1 border-border" />
-                <button v-if="can('view_expenses')" @click="confirmDelete(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                  <span class="text-red-600"><TrashIcon class="w-4 h-4" /></span>{{ $t('common.delete') }}
-                </button>
-              </template>
-            </BaseDropdown>
+            <div class="flex items-center justify-end gap-1">
+              <router-link :to="{ name: 'ExpenseEdit', params: { id: row.id } }" class="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors" :title="$t('common.edit')">
+                <PencilIcon class="w-4 h-4" />
+              </router-link>
+              <BaseDropdown align="right">
+                <template #default="{ toggle }">
+                  <button @click.stop="toggle" class="p-1.5 text-text-tertiary hover:text-text-primary hover:bg-surface-secondary rounded-lg transition-colors">
+                    <span class="text-text-tertiary"><EllipsisVerticalIcon class="w-4 h-4" /></span>
+                  </button>
+                </template>
+                <template #menu>
+                  <router-link :to="{ name: 'ExpenseEdit', params: { id: row.id } }" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-primary hover:bg-surface-secondary transition-colors">
+                    <span class="text-text-tertiary"><PencilIcon class="w-4 h-4" /></span>{{ $t('common.edit') }}
+                  </router-link>
+                  <hr class="my-1 border-border" />
+                  <button v-if="can('view_expenses')" @click="confirmDelete(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
+                    <span class="text-red-600"><TrashIcon class="w-4 h-4" /></span>{{ $t('common.delete') }}
+                  </button>
+                </template>
+              </BaseDropdown>
+            </div>
           </template>
         </BaseTable>
         <BasePagination
@@ -134,6 +139,7 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { toastApiError } from '../../utils/api';
 import { usePermissions } from '../../composables/usePermissions';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 
 const { can } = usePermissions();
 import { useI18n } from 'vue-i18n';
@@ -168,12 +174,22 @@ const sortOrder = ref('desc');
 const selectedIds = ref([]);
 const deleteTarget = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('expenses.index', {
+  search, category, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const hasActiveFilters = computed(() => search.value || category.value);
 const allSelected = computed(() => expenses.value.length > 0 && selectedIds.value.length === expenses.value.length);
+const pageTotalAmount = computed(() => expenses.value.reduce((sum, e) => sum + (Number(e.amount) || 0), 0));
 
 const categoryOptions = computed(() => [
-  { value: '', label: $t('common.all') },
+  { value: '', label: $t('page.expenses.all_categories') },
   { value: 'fournitures', label: $t('page.expenses.category_fournitures') },
   { value: 'loyer', label: $t('page.expenses.category_loyer') },
   { value: 'utilities', label: $t('page.expenses.category_utilities') },
@@ -246,12 +262,20 @@ function formatXOF(amount) {
   return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(amount || 0);
 }
 
+function formatDate(value) {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return value;
+  return new Intl.DateTimeFormat('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' }).format(d);
+}
+
 function resetFilters() {
   search.value = '';
   category.value = '';
 }
 
 watch([search, category, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchExpenses, 300);
 });

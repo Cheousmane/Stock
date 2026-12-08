@@ -14,7 +14,7 @@
           role="dialog"
           aria-modal="true"
           tabindex="-1"
-          class="modal-panel relative bg-surface border border-border/50 w-full max-h-[100dvh] sm:max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain focus:outline-none flex flex-col shadow-xl
+          class="modal-panel relative bg-surface border border-border/60 w-full max-h-[100dvh] sm:max-h-[calc(100dvh-1.5rem)] md:max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain outline-none ring-0 focus:outline-none focus:ring-0 flex flex-col shadow-xl
             sm:rounded-2xl sm:border sm:w-full
             max-sm:rounded-none max-sm:border-0 max-sm:h-[100dvh]"
           :class="sizeClasses[size]"
@@ -23,7 +23,7 @@
           <!-- Progress bar -->
           <div v-if="progress !== null" class="sticky top-0 z-20 h-1 bg-surface-secondary">
             <div
-              class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-all duration-300 ease-out"
+              class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 transition-[width] duration-300 ease-out"
               :style="{ width: progress + '%' }"
             />
           </div>
@@ -38,7 +38,7 @@
             <button
               type="button"
               @click="requestClose"
-              class="flex items-center justify-center w-8 h-8 rounded-xl text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-all shrink-0 -mr-1"
+              class="flex items-center justify-center w-8 h-8 rounded-xl text-text-tertiary hover:text-text-primary hover:bg-surface-secondary transition-[color,background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] shrink-0 -mr-1"
               :aria-label="t('common.close')"
             >
               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -175,7 +175,8 @@ watch(() => props.modelValue, async (open) => {
     document.body.style.overflow = 'hidden'
     document.addEventListener('keydown', onKeydown)
     await nextTick()
-    panelRef.value?.focus()
+    const firstField = panelRef.value?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled])')
+    ;(firstField || panelRef.value)?.focus()
   } else {
     document.body.style.overflow = previousOverflow
     document.removeEventListener('keydown', onKeydown)
@@ -194,6 +195,7 @@ const sizeClasses = {
   lg: 'max-w-lg',
   xl: 'max-w-xl',
   '2xl': 'max-w-2xl',
+  wide: 'max-w-5xl',
   full: 'max-w-3xl',
 }
 </script>

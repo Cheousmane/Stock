@@ -19,13 +19,13 @@
                 { value: 'autre', label: $t('page.expenses.category_autre') },
               ]"
               :placeholder="$t('common.select')" :error="errors.category?.[0] || ''" />
-            <BaseInput v-model.number="form.amount" type="number" :label="$t('form.amount')" required min="0" step="1" :error="errors.amount?.[0] || ''" />
+            <BaseInput v-model="form.amount" type="number" :label="$t('form.amount')" required min="1" step="1" placeholder="Ex : 5000" :error="errors.amount?.[0] || ''" @focus="$event.target.select?.()" />
             <BaseInput v-model="form.date" type="date" :label="$t('form.date')" required :error="errors.date?.[0] || ''" />
           </div>
         </BaseCard>
 
         <div class="flex items-center justify-end gap-3">
-          <BaseButton variant="ghost" @click="onClose">{{ $t('common.cancel') }}</BaseButton>
+          <BaseButton variant="secondary" @click="onClose">{{ $t('common.cancel') }}</BaseButton>
           <BaseButton variant="primary" type="submit" :loading="submitting">{{ $t('common.save') }}</BaseButton>
         </div>
       </form>
@@ -52,7 +52,7 @@ const showToast = inject('showToast', (msg, type) => console.log('[toast]', type
 const submitting = ref(false);
 const errors = reactive({});
 const form = reactive({
-  description: '', category: '', amount: 0, date: new Date().toISOString().slice(0, 10),
+  description: '', category: '', amount: '', date: new Date().toISOString().slice(0, 10),
 });
 const open = ref(true);
 
@@ -63,9 +63,10 @@ function onClose() {
 
 async function submit() {
   submitting.value = true;
-  Object.assign(errors, {});
+  for (const k of Object.keys(errors)) delete errors[k];
   try {
-    await axios.post('/expenses', { ...form });
+    const payload = { ...form, amount: form.amount === '' ? null : Number(form.amount) };
+    await axios.post('/expenses', payload);
     showToast($t('page.expenses.created'), 'success');
     router.push({ name: 'Expenses' });
   } catch (err) {

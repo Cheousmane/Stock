@@ -11,9 +11,12 @@ use App\Models\Employee;
 use App\Models\Expense;
 use App\Models\PayrollRun;
 use App\Models\Payslip;
+use App\Services\PayrollCalculator;
 use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class PayrollController extends Controller
@@ -85,6 +88,12 @@ class PayrollController extends Controller
 
     public function destroy(Employee $employee): JsonResponse
     {
+        if ($employee->payslips()->exists()) {
+            return response()->json([
+                'message' => 'Impossible de supprimer cet employé car il possède des bulletins de paie. Conservez son historique.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
         $employee->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
@@ -106,10 +115,17 @@ class PayrollController extends Controller
     {
         $companyId = TenantContext::getCompanyId();
         $validated = $request->validate([
-            'period' => ['required', 'string', 'regex:/^\d{4}-\d{2}$/'],
+            'period' => [
+                'required',
+                'string',
+                'regex:/^\d{4}-\d{2}$/',
+                Rule::unique('payroll_runs', 'period')->where(fn ($q) => $q->where('company_id', $companyId)),
+            ],
             'period_start' => ['required', 'date'],
             'period_end' => ['required', 'date', 'after_or_equal:period_start'],
             'notes' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'period.unique' => 'Une période de paie existe déjà pour ce mois.',
         ]);
 
         $run = PayrollRun::create([
@@ -133,26 +149,23 @@ class PayrollController extends Controller
 
         foreach ($employees as $employee) {
             $gross = (int) $employee->base_salary_xof;
-            $deductions = 0;
-            $net = $gross - $deductions;
+            $calc = PayrollCalculator::calculate($gross);
 
             Payslip::create([
                 'company_id' => $companyId,
                 'payroll_run_id' => $run->id,
                 'employee_id' => $employee->id,
                 'base_salary_xof' => $employee->base_salary_xof,
-                'gross_salary_xof' => $gross,
-                'deductions_xof' => $deductions,
-                'net_salary_xof' => $net,
-                'lines' => [
-                    ['label' => 'Salaire de base', 'amount' => $gross, 'type' => 'earning'],
-                ],
+                'gross_salary_xof' => $calc['gross_xof'],
+                'deductions_xof' => $calc['deductions_xof'],
+                'net_salary_xof' => $calc['net_xof'],
+                'lines' => $calc['lines'],
                 'status' => 'draft',
             ]);
 
-            $totalGross += $gross;
-            $totalNet += $net;
-            $totalDeductions += $deductions;
+            $totalGross += $calc['gross_xof'];
+            $totalNet += $calc['net_xof'];
+            $totalDeductions += $calc['deductions_xof'];
         }
 
         $run->update([
@@ -191,69 +204,183 @@ class PayrollController extends Controller
         return response()->json(['data' => $run->fresh()], Response::HTTP_OK);
     }
 
-    public function runsPay(int $payrollRun): JsonResponse
+    public function runsDestroy(int $payrollRun): JsonResponse
     {
+        $companyId = TenantContext::getCompanyId();
         $run = PayrollRun::withoutGlobalScopes()
-            ->where('company_id', TenantContext::getCompanyId())
+            ->where('company_id', $companyId)
             ->findOrFail($payrollRun);
 
-        if (! in_array($run->status, ['draft', 'validated'], true)) {
-            return response()->json(['message' => 'Cette paie est déjà payée.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        if ($run->status === 'paid') {
+            return response()->json([
+                'message' => 'Impossible de supprimer une paie déjà payée.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $companyId = $run->company_id;
-
-        foreach ($run->payslips as $payslip) {
-            $expense = Expense::create([
-                'company_id' => $companyId,
-                'description' => 'Salaire ' . $payslip->employee?->fullName() . ' — ' . $run->period,
-                'category' => 'salaire',
-                'amount' => $payslip->net_salary_xof,
-                'date' => $run->period_end,
-                'created_by' => request()->user()?->id,
-                'metadata' => ['payroll_run_id' => $run->id, 'payslip_id' => $payslip->id],
-            ]);
-
-            $payslip->update(['status' => 'paid', 'expense_id' => $expense->id]);
-
-            $salaryAccount = AccountingAccount::firstOrCreate(
-                ['company_id' => $companyId, 'code' => '641'],
-                ['name' => 'Charges de personnel', 'type' => 'expense', 'is_active' => true]
-            );
-            $bankAccount = AccountingAccount::firstOrCreate(
-                ['company_id' => $companyId, 'code' => '521'],
-                ['name' => 'Banque', 'type' => 'asset', 'is_active' => true]
-            );
-
-            AccountingEntry::create([
-                'company_id' => $companyId,
-                'account_id' => $salaryAccount->id,
-                'entry_type' => 'debit',
-                'amount_xof' => $payslip->net_salary_xof,
-                'entry_date' => $run->period_end,
-                'description' => 'Salaire ' . $payslip->employee?->fullName() . ' — ' . $run->period,
-                'reference_type' => Payslip::class,
-                'reference_id' => $payslip->id,
-            ]);
-
-            AccountingEntry::create([
-                'company_id' => $companyId,
-                'account_id' => $bankAccount->id,
-                'entry_type' => 'credit',
-                'amount_xof' => $payslip->net_salary_xof,
-                'entry_date' => $run->period_end,
-                'description' => 'Paiement salaire ' . $payslip->employee?->fullName() . ' — ' . $run->period,
-                'reference_type' => Payslip::class,
-                'reference_id' => $payslip->id,
-            ]);
+        if ($run->payslips()->whereNotNull('expense_id')->exists()) {
+            return response()->json([
+                'message' => 'Impossible de supprimer cette paie car des bulletins sont liés à des dépenses.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
 
-        $run->update([
-            'status' => 'paid',
-            'paid_at' => now(),
-        ]);
-        $run->payslips()->update(['status' => 'paid']);
+        $run->payslips()->delete();
+        $run->delete();
 
-        return response()->json(['data' => $run->fresh(['payslips.employee'])], Response::HTTP_OK);
+        return response()->json(null, Response::HTTP_NO_CONTENT);
+    }
+
+    public function runsPay(int $payrollRun): JsonResponse
+    {
+        $companyId = TenantContext::getCompanyId();
+
+        $run = DB::transaction(function () use ($payrollRun, $companyId) {
+            $run = PayrollRun::withoutGlobalScopes()
+                ->where('company_id', $companyId)
+                ->lockForUpdate()
+                ->findOrFail($payrollRun);
+
+            if ($run->status === 'paid') {
+                return $run->load(['payslips.employee']);
+            }
+
+            if (! in_array($run->status, ['draft', 'validated'], true)) {
+                abort(Response::HTTP_UNPROCESSABLE_ENTITY, 'Cette paie ne peut pas être payée.');
+            }
+
+            foreach ($run->payslips as $payslip) {
+                // Idempotence: skip payslips already paid/linked.
+                if ($payslip->status === 'paid' || $payslip->expense_id) {
+                    continue;
+                }
+
+                $lines = collect($payslip->lines ?? []);
+                $gross = (int) $payslip->gross_salary_xof;
+                $net = (int) $payslip->net_salary_xof;
+                $its = (int) $lines->firstWhere('key', 'its')['amount_xof'] ?? 0;
+                $employeeContrib = (int) $lines->where('side', 'employee')->where('type', 'deduction')->where('key', '!=', 'its')->sum('amount_xof');
+                $employerContrib = (int) $lines->where('side', 'employer')->where('type', 'contribution')->sum('amount_xof');
+                $socialDebt = $employeeContrib + $employerContrib;
+
+                // Actual cash disbursement to employee = net only.
+                $expense = Expense::create([
+                    'company_id' => $companyId,
+                    'description' => 'Salaire net ' . ($payslip->employee?->fullName() ?? 'Employé') . ' — ' . $run->period,
+                    'category' => 'salaire',
+                    'amount' => $net,
+                    'date' => $run->period_end,
+                    'created_by' => request()->user()?->id,
+                    'metadata' => [
+                        'payroll_run_id' => $run->id,
+                        'payslip_id' => $payslip->id,
+                        'gross_xof' => $gross,
+                        'net_xof' => $net,
+                        'employee_contributions_xof' => $employeeContrib,
+                        'employer_contributions_xof' => $employerContrib,
+                        'its_xof' => $its,
+                    ],
+                ]);
+
+                $payslip->update(['status' => 'paid', 'expense_id' => $expense->id]);
+
+                $salaryAccount = AccountingAccount::firstOrCreate(
+                    ['company_id' => $companyId, 'code' => '641'],
+                    ['name' => 'Charges de personnel (salaires bruts)', 'type' => 'expense', 'is_active' => true]
+                );
+                $socialChargeAccount = AccountingAccount::firstOrCreate(
+                    ['company_id' => $companyId, 'code' => '645'],
+                    ['name' => 'Charges sociales (part employeur)', 'type' => 'expense', 'is_active' => true]
+                );
+                $bankAccount = AccountingAccount::firstOrCreate(
+                    ['company_id' => $companyId, 'code' => '521'],
+                    ['name' => 'Banque', 'type' => 'asset', 'is_active' => true]
+                );
+                $socialDebtAccount = AccountingAccount::firstOrCreate(
+                    ['company_id' => $companyId, 'code' => '431'],
+                    ['name' => 'Organismes sociaux à payer (INPS/AMO/ANPE)', 'type' => 'liability', 'is_active' => true]
+                );
+                $taxDebtAccount = AccountingAccount::firstOrCreate(
+                    ['company_id' => $companyId, 'code' => '447'],
+                    ['name' => 'Impôts à payer (ITS)', 'type' => 'liability', 'is_active' => true]
+                );
+
+                $label = 'Salaire ' . ($payslip->employee?->fullName() ?? 'Employé') . ' — ' . $run->period;
+
+                // Gross salary expense
+                AccountingEntry::create([
+                    'company_id' => $companyId,
+                    'account_id' => $salaryAccount->id,
+                    'entry_type' => 'debit',
+                    'amount_xof' => $gross,
+                    'entry_date' => $run->period_end,
+                    'description' => $label . ' (brut)',
+                    'reference_type' => Payslip::class,
+                    'reference_id' => $payslip->id,
+                ]);
+
+                // Employer social charges
+                if ($employerContrib > 0) {
+                    AccountingEntry::create([
+                        'company_id' => $companyId,
+                        'account_id' => $socialChargeAccount->id,
+                        'entry_type' => 'debit',
+                        'amount_xof' => $employerContrib,
+                        'entry_date' => $run->period_end,
+                        'description' => $label . ' (charges patronales)',
+                        'reference_type' => Payslip::class,
+                        'reference_id' => $payslip->id,
+                    ]);
+                }
+
+                // Net paid to employee
+                AccountingEntry::create([
+                    'company_id' => $companyId,
+                    'account_id' => $bankAccount->id,
+                    'entry_type' => 'credit',
+                    'amount_xof' => $net,
+                    'entry_date' => $run->period_end,
+                    'description' => $label . ' (net versé)',
+                    'reference_type' => Payslip::class,
+                    'reference_id' => $payslip->id,
+                ]);
+
+                // Social debts to remit (employee withheld + employer share)
+                if ($socialDebt > 0) {
+                    AccountingEntry::create([
+                        'company_id' => $companyId,
+                        'account_id' => $socialDebtAccount->id,
+                        'entry_type' => 'credit',
+                        'amount_xof' => $socialDebt,
+                        'entry_date' => $run->period_end,
+                        'description' => $label . ' (cotisations sociales à reverser)',
+                        'reference_type' => Payslip::class,
+                        'reference_id' => $payslip->id,
+                    ]);
+                }
+
+                // ITS tax debt to remit
+                if ($its > 0) {
+                    AccountingEntry::create([
+                        'company_id' => $companyId,
+                        'account_id' => $taxDebtAccount->id,
+                        'entry_type' => 'credit',
+                        'amount_xof' => $its,
+                        'entry_date' => $run->period_end,
+                        'description' => $label . ' (ITS à reverser)',
+                        'reference_type' => Payslip::class,
+                        'reference_id' => $payslip->id,
+                    ]);
+                }
+            }
+
+            $run->update([
+                'status' => 'paid',
+                'paid_at' => $run->paid_at ?? now(),
+            ]);
+            $run->payslips()->where('status', '!=', 'paid')->update(['status' => 'paid']);
+
+            return $run->fresh(['payslips.employee']);
+        });
+
+        return response()->json(['data' => $run], Response::HTTP_OK);
     }
 }
