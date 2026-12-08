@@ -38,6 +38,7 @@ class CreateProductAction
                 'description' => $dto->description,
                 'barcode' => $dto->barcode,
                 'category_id' => $dto->categoryId,
+                'unit_id' => $dto->unitId,
             ];
 
             if ($dto->purchasePriceXof !== null) {
@@ -89,7 +90,7 @@ class CreateProductAction
         if (!$warehouse) {
             $warehouse = Warehouse::create([
                 'company_id' => $companyId,
-                'name' => 'Entrepot principal',
+                'name' => 'Entrepôt principal',
                 'code' => 'PRINCIPAL',
                 'is_active' => true,
             ]);

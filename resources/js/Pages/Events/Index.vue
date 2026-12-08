@@ -104,6 +104,7 @@ import { ref, computed, onMounted, onBeforeUnmount, inject, watch } from 'vue';
 import axios from 'axios';
 import { toastApiError } from '../../utils/api';
 import { usePermissions } from '../../composables/usePermissions';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 
 const { can } = usePermissions();
 import { useI18n } from 'vue-i18n';
@@ -135,6 +136,15 @@ const sortOrder = ref('asc');
 const deleteTarget = ref(null);
 const search = ref('');
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('events.index', {
+  search, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const hasActiveFilters = computed(() => search.value);
 
@@ -185,6 +195,7 @@ async function fetchEvents(page) {
 function resetFilters() { search.value = ''; }
 
 watch([search, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchEvents, 300);
 });

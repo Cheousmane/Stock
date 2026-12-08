@@ -1,139 +1,113 @@
 <template>
-  <div class="flex min-h-screen min-h-dvh">
-    <!-- Left Panel - Branding -->
-    <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
-      <div class="absolute inset-0 animate-[bgShift_20s_ease-in-out_infinite_alternate]"></div>
-      <div class="absolute top-0 left-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-      <div class="absolute bottom-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
-      <div class="relative flex flex-col justify-center px-16 max-w-lg mx-auto">
-        <router-link to="/" class="flex items-center gap-3 mb-8 group opacity-0 animate-[fadeUp_0.6s_cubic-bezier(0.16,1,0.3,1)_0.2s_forwards]">
-          <AppLogo :size="48" />
-          <div>
-            <p class="text-xl font-bold text-white">SIDIBE CORPORATE</p>
-            <p class="text-sm text-white/50">{{ $t('auth.brand_subtitle') }}</p>
-          </div>
-        </router-link>
-        <h2 class="text-3xl font-bold text-white leading-tight opacity-0 animate-[fadeUp_0.6s_cubic-bezier(0.16,1,0.3,1)_0.4s_forwards]">{{ $t('auth.verify_email_heading') }}</h2>
-        <p class="mt-3 text-white/60 leading-relaxed opacity-0 animate-[fadeUp_0.6s_cubic-bezier(0.16,1,0.3,1)_0.6s_forwards]">
-          {{ $t('auth.verify_email_description') }}
-        </p>
-      </div>
+  <AuthLayout
+    :eyebrow="$t('auth.badge_verify')"
+    :description="$t('auth.verify_email_description')"
+    max-width="460"
+  >
+    <template #aside-title>{{ $t('auth.verify_email_heading') }}</template>
+
+    <template #aside>
+      <ul class="al-points" :aria-label="$t('auth.how_it_works')">
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.verify_step_inbox') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.verify_step_code') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.verify_step_resend') }}</span></li>
+      </ul>
+    </template>
+
+    <div class="login-head">
+      <h2 class="login-title">{{ $t('auth.verify_email') }}</h2>
+      <p class="login-sub">{{ $t('auth.verify_email_title') }}</p>
     </div>
 
-    <!-- Right Panel - Form -->
-    <div class="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-10 bg-[var(--color-surface-secondary)]">
-      <div class="absolute top-4 right-4 z-20">
-        <ThemeToggle />
+    <transition name="slide-down">
+      <div v-if="success" class="auth-alert auth-alert-success" role="status" aria-live="polite">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+        <span>{{ success }}</span>
       </div>
-      <div class="w-full max-w-sm">
-        <div class="text-center mb-8 lg:hidden">
-          <router-link to="/" class="inline-flex items-center justify-center gap-3 mb-4 hover:opacity-80 transition-opacity">
-            <AppLogo :size="40" />
-            <span class="text-lg font-bold text-[var(--color-text-primary)]">SIDIBE CORPORATE</span>
-          </router-link>
-        </div>
+    </transition>
 
-        <div class="p-6 sm:p-8 rounded-xl bg-[var(--color-surface)] shadow-[var(--shadow-modal)] dark:border dark:border-[var(--color-border)]">
-          <div class="text-center mb-7">
-            <div class="mx-auto mb-4 flex items-center justify-center w-12 h-12 rounded-2xl bg-emerald-500/10">
-              <span class="text-emerald-500"><EnvelopeIcon class="w-6 h-6" /></span>
-            </div>
-            <h1 class="text-2xl font-bold text-[var(--color-text-primary)]">{{ $t('auth.verify_email') }}</h1>
-            <p class="text-sm text-[var(--color-text-tertiary)] mt-1.5">{{ $t('auth.verify_email_title') }}</p>
-          </div>
-
-          <div v-if="success" class="flex items-center gap-2.5 p-3.5 mb-6 text-sm text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/50 rounded-xl border border-emerald-100 dark:border-emerald-900/70">
-            <span class="text-emerald-500 shrink-0"><CheckIcon class="w-4 h-4" /></span>
-            {{ success }}
-          </div>
-
-          <div v-if="error" class="flex items-center gap-2.5 p-3.5 mb-6 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-xl border border-red-100 dark:border-red-900/70">
-            <span class="text-red-500 shrink-0"><ExclamationTriangleIcon class="w-4 h-4" /></span>
-            {{ error }}
-          </div>
-
-          <div v-if="route.query.mail_failed" class="flex items-center gap-2.5 p-3.5 mb-6 text-sm text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/50 rounded-xl border border-amber-200 dark:border-amber-900/70">
-            <span class="text-amber-500 shrink-0"><ExclamationTriangleIcon class="w-4 h-4" /></span>
-            {{ $t('auth.email_not_sent') }}
-          </div>
-
-          <form @submit.prevent="verify" class="space-y-5">
-            <div class="opacity-0 animate-[fadeUp_0.5s_cubic-bezier(0.16,1,0.3,1)_0.1s_forwards]">
-              <label class="block text-sm font-medium text-[var(--color-text-primary)] mb-1.5">{{ $t('auth.email') }} <span class="text-red-500">*</span></label>
-              <input
-                v-model="email"
-                type="email"
-                required
-                :disabled="!!prefilledEmail"
-                :placeholder="$t('auth.email_placeholder')"
-                class="block w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 hover:border-gray-300 disabled:opacity-60"
-              />
-            </div>
-            <div class="opacity-0 animate-[fadeUp_0.5s_cubic-bezier(0.16,1,0.3,1)_0.2s_forwards]">
-              <label class="block text-sm font-medium text-[var(--color-text-primary)] mb-1.5">{{ $t('auth.verification_code') }} <span class="text-red-500">*</span></label>
-              <input
-                v-model="code"
-                type="text"
-                required
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                maxlength="6"
-                pattern="\d{6}"
-                placeholder="••••••"
-                class="block w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 hover:border-gray-300 tracking-[0.3em] text-center"
-              />
-              <p v-if="errors.code" class="mt-1.5 text-xs text-red-500">{{ errors.code[0] }}</p>
-            </div>
-            <div class="opacity-0 animate-[fadeUp_0.5s_cubic-bezier(0.16,1,0.3,1)_0.3s_forwards]">
-              <button
-                type="submit"
-                :disabled="loading"
-                class="w-full px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-emerald-500/20"
-              >
-                <span v-if="loading" class="flex items-center justify-center gap-2">
-                  <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                  {{ $t('auth.verifying') }}
-                </span>
-                <span v-else>{{ $t('auth.confirm_email') }}</span>
-              </button>
-            </div>
-          </form>
-
-          <div class="mt-6 text-center opacity-0 animate-[fadeUp_0.5s_cubic-bezier(0.16,1,0.3,1)_0.4s_forwards]">
-            <p class="text-sm text-[var(--color-text-tertiary)]">
-              {{ $t('auth.no_code_received') }}
-            </p>
-            <button
-              type="button"
-              :disabled="resending || resendCooldown > 0"
-              @click="resend"
-              class="mt-1.5 text-sm font-semibold text-[var(--color-primary-500)] hover:text-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              <template v-if="resending">{{ $t('auth.sending_code') }}</template>
-              <template v-else-if="resendCooldown > 0">{{ $t('auth.resend_in', { seconds: resendCooldown }) }}</template>
-              <template v-else>{{ $t('auth.resend_code') }}</template>
-            </button>
-          </div>
-
-          <p class="mt-6 text-sm text-center text-[var(--color-text-tertiary)]">
-            {{ $t('auth.has_account') }}
-            <router-link :to="{ name: 'Login' }" class="font-semibold text-[var(--color-primary-500)] hover:text-emerald-700 transition-colors">{{ $t('auth.sign_in') }}</router-link>
-          </p>
-        </div>
+    <transition name="slide-down">
+      <div v-if="error" class="auth-alert auth-alert-error" role="alert" aria-live="assertive">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+        <span>{{ error }}</span>
       </div>
+    </transition>
+
+    <div v-if="route.query.mail_failed" class="auth-alert auth-alert-warning" role="status" aria-live="polite">
+      <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M8.485 2.495c.673-1.167 2.357-1.167 3.03 0l6.28 10.875c.673 1.167-.17 2.625-1.516 2.625H3.72c-1.347 0-2.189-1.458-1.515-2.625L8.485 2.495zM10 5a.75.75 0 01.75.75v3.5a.75.75 0 01-1.5 0v-3.5A.75.75 0 0110 5zm0 9a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+      <span>{{ $t('auth.email_not_sent') }}</span>
     </div>
-  </div>
+
+    <form @submit.prevent="verify" class="auth-form">
+      <TextInput
+        id="verify-email"
+        v-model="email"
+        :label="$t('auth.email')"
+        type="email"
+        autocomplete="email"
+        :placeholder="$t('auth.email_placeholder')"
+        :required="true"
+        :disabled="!!prefilledEmail"
+        :autofocus="!prefilledEmail"
+        :error="errors.email ? errors.email[0] : ''"
+      >
+        <template #icon>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M3 5l7 5 7-5"/></svg>
+        </template>
+      </TextInput>
+
+      <TextInput
+        id="verify-code"
+        v-model="code"
+        :label="$t('auth.verification_code')"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        placeholder="••••••"
+        :required="true"
+        :autofocus="!!prefilledEmail"
+        :error="errors.code ? errors.code[0] : ''"
+        maxlength="6"
+        pattern="\d{6}"
+        class="code-field"
+      >
+        <template #icon>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 016 0v2"/></svg>
+        </template>
+      </TextInput>
+
+      <div class="login-submit">
+        <PrimaryButton type="submit" :loading="loading" :loading-text="$t('auth.verifying')">
+          {{ $t('auth.confirm_email') }}
+        </PrimaryButton>
+      </div>
+    </form>
+
+    <div class="resend-block">
+      <p class="resend-text">{{ $t('auth.no_code_received') }}</p>
+      <button type="button" :disabled="resending || resendCooldown > 0" @click="resend" class="auth-switch-link resend-btn">
+        <template v-if="resending">{{ $t('auth.sending_code') }}</template>
+        <template v-else-if="resendCooldown > 0">{{ $t('auth.resend_in', { seconds: resendCooldown }) }}</template>
+        <template v-else>{{ $t('auth.resend_code') }}</template>
+      </button>
+    </div>
+
+    <p class="auth-switch-text">
+      {{ $t('auth.has_account') }}
+      <router-link :to="{ name: 'Login' }" class="auth-switch-link">{{ $t('auth.sign_in') }}</router-link>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted, onBeforeUnmount, computed } from 'vue';
+import { ref, reactive, onMounted, onBeforeUnmount, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
-import { EnvelopeIcon, ExclamationTriangleIcon, CheckIcon } from '@heroicons/vue/24/outline';
-import AppLogo from '../../Components/AppLogo.vue';
-import ThemeToggle from '../../Components/ThemeToggle.vue';
 import { switchLocale } from '../../i18n';
+import AuthLayout from '../../Components/AuthLayout.vue';
+import TextInput from '../../Components/TextInput.vue';
+import PrimaryButton from '../../Components/PrimaryButton.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -149,6 +123,17 @@ const success = ref('');
 const errors = reactive({});
 const resendCooldown = ref(0);
 let cooldownTimer = null;
+
+watch(code, (val) => {
+  const digits = (val || '').replace(/\D/g, '').slice(0, 6);
+  if (digits !== val) {
+    code.value = digits;
+    return;
+  }
+  if (digits.length === 6 && email.value && !loading.value && !success.value) {
+    verify();
+  }
+});
 
 onMounted(() => {
   if (prefilledEmail.value) {
@@ -216,13 +201,3 @@ function startCooldown(seconds) {
 }
 </script>
 
-<style>
-@keyframes bgShift {
-  0% { transform: scale(1) rotate(0); }
-  100% { transform: scale(1.1) rotate(2deg); }
-}
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(16px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-</style>

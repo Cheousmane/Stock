@@ -28,6 +28,7 @@ class InvoiceResource extends JsonResource
             'notes' => $this->notes,
             'terms' => $this->terms,
             'items' => InvoiceItemResource::collection($this->whenLoaded('items')),
+            'payments' => PaymentResource::collection($this->whenLoaded('payments')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
         ];

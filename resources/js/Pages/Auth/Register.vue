@@ -1,213 +1,214 @@
 <template>
-  <div class="auth-root">
-    <!-- ── Left Panel ── -->
-    <div class="auth-left">
-      <div class="orb orb-1"></div>
-      <div class="orb orb-2"></div>
-      <div class="orb orb-3"></div>
-      <div class="grid-overlay"></div>
+  <AuthLayout
+    :eyebrow="$t('auth.badge_register')"
+    :description="$t('auth.register_welcome_description')"
+    max-width="460"
+  >
+    <template #aside-title>{{ $t('auth.register_welcome_title') }}</template>
 
-      <div class="auth-left-content">
-        <router-link to="/" class="auth-logo">
-          <AppLogo :size="40" />
-          <div>
-            <p class="auth-logo-name">SIDIBE CORPORATE</p>
-            <p class="auth-logo-sub">{{ $t('auth.brand_subtitle') }}</p>
-          </div>
-        </router-link>
+    <template #aside>
+      <ul class="al-points" :aria-label="$t('auth.register_benefits_aria')">
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.register_benefit_1') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.register_benefit_2') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.register_benefit_3') }}</span></li>
+      </ul>
+    </template>
 
-        <h2 class="auth-left-title">{{ $t('auth.register_welcome_title') }}</h2>
-        <p class="auth-left-desc">{{ $t('auth.register_welcome_description') }}</p>
-
-        <!-- Steps progress -->
-        <div class="left-steps">
-          <div class="left-step active">
-            <div class="ls-num">
-              <span>1</span>
-            </div>
-            <div class="ls-text">
-              <p class="ls-title">{{ $t('auth.your_account') }}</p>
-              <p class="ls-sub">{{ $t('auth.account_fields') }}</p>
-            </div>
-          </div>
-        </div>
-
-        <!-- Testimonial -->
-        <div class="left-testimonial">
-          <div class="test-avatar">M</div>
-          <div>
-            <p class="test-quote">{{ $t('auth.testimonial_quote') }}</p>
-            <p class="test-author">{{ $t('auth.testimonial_author') }}</p>
-          </div>
+    <div class="login-head">
+      <div class="step-indicator">
+        <span class="step-count">{{ $t('auth.step_indicator', { current: currentStep, total: 2 }) }}</span>
+        <div
+          class="step-track"
+          role="progressbar"
+          aria-valuemin="1"
+          aria-valuemax="2"
+          :aria-valuenow="currentStep"
+          :aria-valuetext="currentStep === 1 ? $t('auth.step_company') : $t('auth.step_account')"
+        >
+          <span class="step-fill" :style="{ width: `${(currentStep / 2) * 100}%` }"></span>
         </div>
       </div>
+      <h2 class="login-title">{{ $t('auth.register') }}</h2>
+      <p class="login-sub">{{ currentStep === 1 ? $t('auth.step_company') : $t('auth.your_account') }}</p>
     </div>
 
-    <!-- ── Right Panel ── -->
-    <div class="auth-right">
-      <div class="auth-theme-toggle">
-        <ThemeToggle button-class="auth-theme-btn" />
+    <transition name="slide-down">
+      <div v-if="error" class="auth-alert auth-alert-error" role="alert" aria-live="assertive">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+        <span>{{ error }}</span>
       </div>
-      <!-- Mobile logo -->
-      <div class="auth-mobile-logo">
-        <router-link to="/" class="auth-logo">
-          <AppLogo :size="40" />
-          <span class="auth-logo-name">SIDIBE CORPORATE</span>
-        </router-link>
-      </div>
+    </transition>
 
-      <!-- Form card -->
-      <div class="auth-card">
-        <div class="auth-card-header">
-          <h1 class="auth-card-title">{{ $t('auth.register') }}</h1>
-          <p class="auth-card-sub">{{ $t('auth.register_description') }}</p>
+    <form @submit.prevent="onSubmit" novalidate>
+      <div class="auth-form">
+        <template v-if="googleConfigured && !googleIdToken">
+          <GoogleSignInButton @credential="onGoogleCredential" @error="onGoogleError" />
+          <div class="auth-divider"><span>{{ $t('auth.or') }}</span></div>
+        </template>
+        <div v-else-if="googleIdToken" class="google-linked">
+          <img v-if="googleAvatar" :src="googleAvatar" alt="" class="google-linked-avatar" referrerpolicy="no-referrer" />
+          <span class="google-linked-text">{{ $t('auth.google_signup', { email: form.email }) }}</span>
+          <button type="button" class="google-linked-cancel" @click="cancelGoogle" :title="$t('common.cancel')" :aria-label="$t('common.cancel')">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" stroke-linecap="round"/></svg>
+          </button>
         </div>
 
-        <!-- Error alert -->
-        <transition name="slide-down">
-          <div v-if="error" class="auth-alert auth-alert-error">
-            <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
-            {{ error }}
+        <transition :name="transitionName" mode="out-in">
+          <div v-if="currentStep === 1" key="step1" class="step-pane">
+            <TextInput
+              id="reg-company-name"
+              v-model="form.company_name"
+              :label="$t('auth.company_name')"
+              type="text"
+              autocomplete="organization"
+              :placeholder="$t('auth.company_name_placeholder')"
+              :required="true"
+              :error="step1Errors.company_name || (errors.company_name ? errors.company_name[0] : '')"
+              autofocus
+            >
+              <template #icon>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M4 16.5V4.5A1 1 0 015 3.5h10a1 1 0 011 1v12M3 16.5h14M7 7h2m2 0h2M7 10h2m2 0h2"/></svg>
+              </template>
+            </TextInput>
+
+            <TextInput
+              id="reg-slug"
+              v-model="form.company_slug"
+              :label="$t('auth.company_domain')"
+              type="text"
+              :placeholder="$t('auth.company_slug_placeholder')"
+              :required="true"
+              :error="step1Errors.company_slug || (errors.company_slug ? errors.company_slug[0] : '')"
+              @input="slugTouched = true"
+            >
+              <template #icon>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8.5 11.5a2.5 2.5 0 003.54 0l2.12-2.12a2.5 2.5 0 00-3.54-3.54L9.4 7.06M11.5 8.5a2.5 2.5 0 00-3.54 0l-2.12 2.12a2.5 2.5 0 003.54 3.54l1.22-1.22"/></svg>
+              </template>
+            </TextInput>
+
+            <div class="field-group">
+              <label for="reg-industry" class="field-label">{{ $t('auth.industry') }}</label>
+              <BaseSelect
+                id="reg-industry"
+                v-model="form.industry"
+                :options="industrySelectOptions"
+                :placeholder="$t('auth.choose_industry')"
+                :invalid="!!errors.industry"
+              />
+            </div>
+
+            <div class="field-group">
+              <label for="reg-size" class="field-label">{{ $t('auth.company_size') }}</label>
+              <BaseSelect
+                id="reg-size"
+                v-model="form.size"
+                :options="sizeSelectOptions"
+                :placeholder="$t('auth.choose_size')"
+                :invalid="!!errors.size"
+              />
+            </div>
+
+            <div class="login-submit">
+              <PrimaryButton type="button" @click="goNext">
+                {{ $t('auth.continue') }}
+              </PrimaryButton>
+            </div>
+          </div>
+
+          <div v-else key="step2" class="step-pane">
+            <TextInput
+              id="reg-name"
+              v-model="form.name"
+              :label="$t('auth.name')"
+              type="text"
+              autocomplete="name"
+              :placeholder="$t('auth.full_name_placeholder')"
+              :required="true"
+              :error="step2Errors.name || (errors.name ? errors.name[0] : '')"
+              autofocus
+            >
+              <template #icon>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 10a3 3 0 100-6 3 3 0 000 6Zm-5 6.5c0-2.5 2.2-4.5 5-4.5s5 2 5 4.5"/></svg>
+              </template>
+            </TextInput>
+
+            <TextInput
+              id="reg-email"
+              v-model="form.email"
+              :label="$t('auth.email')"
+              type="email"
+              autocomplete="email"
+              :placeholder="$t('auth.email_placeholder')"
+              :required="true"
+              :disabled="!!googleIdToken"
+              :error="step2Errors.email || (errors.email ? errors.email[0] : '')"
+            >
+              <template #icon>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M3 5l7 5 7-5"/></svg>
+              </template>
+            </TextInput>
+
+            <div v-if="!googleIdToken" class="field-group">
+              <TextInput
+                id="reg-password"
+                v-model="form.password"
+                :label="$t('auth.password')"
+                type="password"
+                autocomplete="new-password"
+                :placeholder="$t('auth.password_minimum')"
+                :required="true"
+                :error="step2Errors.password || (errors.password ? errors.password[0] : '')"
+                :toggle-password="true"
+              >
+                <template #icon>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 016 0v2"/></svg>
+                </template>
+              </TextInput>
+              <div class="pwd-strength" v-if="form.password">
+                <div class="pwd-bars">
+                  <div v-for="n in 4" :key="n" class="pwd-bar" :class="pwdStrength >= n ? `pwd-lvl-${pwdStrength}` : ''"></div>
+                </div>
+                <span class="pwd-label" :class="`pwd-lvl-${pwdStrength}-txt`">{{ pwdLabels[pwdStrength - 1] || '' }}</span>
+              </div>
+              <p class="pwd-hint">{{ $t('auth.password_hint_min') }}</p>
+            </div>
+
+            <TextInput
+              v-if="!googleIdToken"
+              id="reg-confirm"
+              v-model="form.password_confirmation"
+              :label="$t('auth.confirm_password')"
+              type="password"
+              autocomplete="new-password"
+              placeholder="••••••••"
+              :required="true"
+              :error="step2Errors.password_confirmation || (form.password_confirmation && form.password !== form.password_confirmation ? $t('auth.passwords_mismatch') : '')"
+              :toggle-password="true"
+            >
+              <template #icon>
+                <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 016 0v2"/></svg>
+              </template>
+            </TextInput>
+
+            <div class="login-submit">
+              <PrimaryButton type="submit" :loading="loading" :loading-text="$t('auth.register_loading')">
+                {{ $t('auth.start_free_trial') }}
+              </PrimaryButton>
+            </div>
+            <button type="button" class="step-back" @click="goBack">
+              <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clip-rule="evenodd"/></svg>
+              {{ $t('auth.back') }}
+            </button>
           </div>
         </transition>
-
-        <form @submit.prevent="register">
-          <div class="auth-form">
-              <template v-if="googleConfigured && !googleIdToken">
-                <GoogleSignInButton @credential="onGoogleCredential" @error="onGoogleError" />
-                <div class="auth-divider"><span>{{ $t('auth.or') }}</span></div>
-              </template>
-              <div v-else-if="googleIdToken" class="google-linked">
-                <img v-if="googleAvatar" :src="googleAvatar" alt="" class="google-linked-avatar" referrerpolicy="no-referrer" />
-                <span class="google-linked-text">{{ $t('auth.google_signup', { email: form.email }) }}</span>
-                <button type="button" class="google-linked-cancel" @click="cancelGoogle" :title="$t('common.cancel')">✕</button>
-              </div>
-              <!-- Name -->
-              <div class="field-group">
-                <label class="field-label">{{ $t('auth.company_name') }} <span class="field-req">*</span></label>
-                <div class="field-wrap" :class="{ 'field-focused': focused === 'name', 'field-error': errors.name }">
-                  <div class="field-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4 16.5v-13h-.25a.75.75 0 010-1.5h12.5a.75.75 0 010 1.5H16v13h.25a.75.75 0 010 1.5h-3.5a.75.75 0 010-1.5H13v-2.25a.75.75 0 01.75-.75h1.5a.75.75 0 01.75.75v2.25h.25a.75.75 0 010 1.5H4.75a.75.75 0 010-1.5H5zm5.75-11h-1.5a.75.75 0 000 1.5h1.5a.75.75 0 000-1.5zM9.5 8.5a.75.75 0 01.75-.75h.5a.75.75 0 010 1.5h-.5A.75.75 0 019.5 8.5zm.75 2.25a.75.75 0 000 1.5h.5a.75.75 0 000-1.5h-.5z" clip-rule="evenodd"/></svg>
-                  </div>
-                  <input v-model="form.name" type="text" required placeholder="SARL Exemple" class="field-input" @focus="focused='name'" @blur="focused=''" />
-                </div>
-                <p v-if="errors.name" class="field-error-msg">{{ errors.name[0] }}</p>
-              </div>
-
-              <!-- Company slug -->
-              <div class="field-group">
-                <label class="field-label">{{ $t('auth.company_domain') }} <span class="field-req">*</span></label>
-                <div class="field-wrap" :class="{ 'field-focused': focused === 'slug', 'field-error': errors.company_slug }">
-                  <div class="field-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9.493 2.853a.75.75 0 00-1.486-.205L7.545 6H4.198a.75.75 0 000 1.5h3.14l-.53 3.013a.75.75 0 001.486.205l.499-2.836A12.627 12.627 0 0112 8.25a12.627 12.627 0 013.207.411l.499 2.836a.75.75 0 001.486-.205l-.53-3.013h3.14a.75.75 0 000-1.5h-3.347l-.462-3.147a.75.75 0 00-1.486.205l.462 3.147H9.493l-.462-3.147zM12 15a3 3 0 100-6 3 3 0 000 6z" clip-rule="evenodd"/></svg>
-                  </div>
-                  <input v-model="form.company_slug" type="text" required :placeholder="$t('auth.company_slug_placeholder')" class="field-input" @input="slugTouched = true" @focus="focused='slug'" @blur="focused=''" />
-                </div>
-                <p v-if="errors.company_slug" class="field-error-msg">{{ errors.company_slug[0] }}</p>
-              </div>
-
-              <!-- Email -->
-              <div class="field-group">
-                <label class="field-label">{{ $t('auth.email') }} <span class="field-req">*</span></label>
-                <div class="field-wrap" :class="{ 'field-focused': focused === 'email', 'field-error': errors.email }">
-                  <div class="field-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path d="M3 4a2 2 0 00-2 2v1.161l8.441 4.221a1.25 1.25 0 001.118 0L19 7.162V6a2 2 0 00-2-2H3z"/><path d="M19 8.839l-7.77 3.885a2.75 2.75 0 01-2.46 0L1 8.839V14a2 2 0 002 2h14a2 2 0 002-2V8.839z"/></svg>
-                  </div>
-                  <input v-model="form.email" type="email" required :placeholder="$t('auth.email_placeholder')" class="field-input" :disabled="!!googleIdToken" @focus="focused='email'" @blur="focused=''" />
-                </div>
-                <p v-if="errors.email" class="field-error-msg">{{ errors.email[0] }}</p>
-              </div>
-
-              <!-- Industry + Size row -->
-              <div class="field-row">
-                <div class="field-group">
-                  <label class="field-label">{{ $t('auth.industry') }}</label>
-                  <div class="field-wrap select-wrap" :class="{ 'field-focused': focused === 'industry' }">
-                    <select v-model="form.industry" class="field-input field-select" @focus="focused='industry'" @blur="focused=''">
-                      <option value="">{{ $t('auth.choose_industry') }}</option>
-                      <option v-for="(s, index) in industryOptions" :key="s" :value="s">{{ $t(`auth.industry_options.${index}`) }}</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="field-group">
-                  <label class="field-label">{{ $t('auth.company_size') }}</label>
-                  <div class="field-wrap select-wrap" :class="{ 'field-focused': focused === 'size' }">
-                    <select v-model="form.size" class="field-input field-select" @focus="focused='size'" @blur="focused=''">
-                      <option value="">{{ $t('auth.choose_size') }}</option>
-                      <option value="petite">{{ $t('auth.size_petite') }} (1-9)</option>
-                      <option value="moyenne">{{ $t('auth.size_moyenne') }} (10-49)</option>
-                      <option value="grande">{{ $t('auth.size_grande') }} (50+)</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Password -->
-              <div v-if="!googleIdToken" class="field-group">
-                <label class="field-label">{{ $t('auth.password') }} <span class="field-req">*</span></label>
-                <div class="field-wrap" :class="{ 'field-focused': focused === 'pwd', 'field-error': errors.password }">
-                  <div class="field-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
-                  </div>
-                  <input v-model="form.password" :type="showPwd ? 'text' : 'password'" required :placeholder="$t('auth.password_minimum')" class="field-input" @focus="focused='pwd'" @blur="focused=''" />
-                  <button type="button" class="field-toggle" @click="showPwd = !showPwd">
-                    <svg v-if="!showPwd" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 010-1.186A10.004 10.004 0 0110 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0110 17c-4.257 0-7.893-2.66-9.336-6.41z" clip-rule="evenodd"/></svg>
-                    <svg v-else viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 00-1.06 1.06l14.5 14.5a.75.75 0 101.06-1.06l-1.745-1.745a10.029 10.029 0 003.3-4.38 1.651 1.651 0 000-1.185A10.004 10.004 0 009.999 3a9.956 9.956 0 00-4.744 1.194L3.28 2.22zM7.752 6.69l1.092 1.092a2.5 2.5 0 013.374 3.373l1.091 1.092a4 4 0 00-5.557-5.557z" clip-rule="evenodd"/><path d="M10.748 13.93l2.523 2.524a9.987 9.987 0 01-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 010-1.186A10.007 10.007 0 012.839 6.02L6.07 9.252a4 4 0 004.678 4.678z"/></svg>
-                  </button>
-                </div>
-                <!-- Password strength -->
-                <div class="pwd-strength" v-if="form.password">
-                  <div class="pwd-bars">
-                    <div v-for="n in 4" :key="n" class="pwd-bar" :class="pwdStrength >= n ? `pwd-lvl-${pwdStrength}` : ''"></div>
-                  </div>
-                  <span class="pwd-label" :class="`pwd-lvl-${pwdStrength}-txt`">{{ pwdLabels[pwdStrength - 1] || '' }}</span>
-                </div>
-              </div>
-
-              <!-- Confirm password -->
-              <div v-if="!googleIdToken" class="field-group">
-                <label class="field-label">{{ $t('auth.confirm_password') }} <span class="field-req">*</span></label>
-                <div class="field-wrap" :class="{ 'field-focused': focused === 'confirm', 'field-error': form.password_confirmation && form.password !== form.password_confirmation }">
-                  <div class="field-icon">
-                    <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M10 1a4.5 4.5 0 00-4.5 4.5V9H5a2 2 0 00-2 2v6a2 2 0 002 2h10a2 2 0 002-2v-6a2 2 0 00-2-2h-.5V5.5A4.5 4.5 0 0010 1zm3 8V5.5a3 3 0 10-6 0V9h6z" clip-rule="evenodd"/></svg>
-                  </div>
-                  <input v-model="form.password_confirmation" :type="showConfirm ? 'text' : 'password'" required placeholder="••••••••" class="field-input" @focus="focused='confirm'" @blur="focused=''" />
-                  <button type="button" class="field-toggle" @click="showConfirm = !showConfirm">
-                    <svg v-if="!showConfirm" viewBox="0 0 20 20" fill="currentColor"><path d="M10 12.5a2.5 2.5 0 100-5 2.5 2.5 0 000 5z"/><path fill-rule="evenodd" d="M.664 10.59a1.651 1.651 0 010-1.186A10.004 10.004 0 0110 3c4.257 0 7.893 2.66 9.336 6.41.147.381.146.804 0 1.186A10.004 10.004 0 0110 17c-4.257 0-7.893-2.66-9.336-6.41z" clip-rule="evenodd"/></svg>
-                    <svg v-else viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3.28 2.22a.75.75 0 00-1.06 1.06l14.5 14.5a.75.75 0 101.06-1.06l-1.745-1.745a10.029 10.029 0 003.3-4.38 1.651 1.651 0 000-1.185A10.004 10.004 0 009.999 3a9.956 9.956 0 00-4.744 1.194L3.28 2.22zM7.752 6.69l1.092 1.092a2.5 2.5 0 013.374 3.373l1.091 1.092a4 4 0 00-5.557-5.557z" clip-rule="evenodd"/><path d="M10.748 13.93l2.523 2.524a9.987 9.987 0 01-3.27.547c-4.258 0-7.894-2.66-9.337-6.41a1.651 1.651 0 010-1.186A10.007 10.007 0 012.839 6.02L6.07 9.252a4 4 0 004.678 4.678z"/></svg>
-                  </button>
-                </div>
-                <p v-if="form.password_confirmation && form.password !== form.password_confirmation" class="field-error-msg">{{ $t('auth.passwords_mismatch') }}</p>
-              </div>
-
-              <button type="submit" :disabled="loading || !canGoNext" class="auth-submit-btn">
-                <span v-if="loading" class="btn-loader">
-                  <svg class="spin" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="40" opacity="0.3"/><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" stroke-dasharray="15" stroke-linecap="round"/></svg>
-                  {{ $t('auth.register_loading') }}
-                </span>
-                <span v-else class="btn-inner">
-                  {{ $t('auth.start_free_trial') }}
-                  <svg viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M3 10a.75.75 0 01.75-.75h10.638L10.23 5.29a.75.75 0 111.04-1.08l5.5 5.25a.75.75 0 010 1.08l-5.5 5.25a.75.75 0 11-1.04-1.08l4.158-3.96H3.75A.75.75 0 013 10z" clip-rule="evenodd"/></svg>
-                </span>
-              </button>
-          </div>
-        </form>
-
-        <p class="auth-switch-text">
-          {{ $t('auth.has_account') }}
-          <router-link :to="{ name: 'Login' }" class="auth-switch-link">{{ $t('auth.sign_in') }}</router-link>
-        </p>
       </div>
+    </form>
 
-      <div class="auth-footer">
-        <span>© 2026 SIDIBE CORPORATE</span>
-        <span class="auth-footer-sep">·</span>
-        <a href="#">{{ $t('auth.privacy') }}</a>
-        <span class="auth-footer-sep">·</span>
-        <a href="#">{{ $t('auth.terms') }}</a>
-      </div>
-    </div>
-  </div>
+    <p class="auth-switch-text">
+      {{ $t('auth.has_account') }}
+      <router-link :to="{ name: 'Login' }" class="auth-switch-link">{{ $t('auth.sign_in') }}</router-link>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup>
@@ -218,9 +219,11 @@ import axios from 'axios';
 import { switchLocale } from '../../i18n';
 import { industryOptions } from '../../utils/format';
 import { isGoogleConfigured } from '../../utils/google';
-import AppLogo from '../../Components/AppLogo.vue';
+import AuthLayout from '../../Components/AuthLayout.vue';
+import BaseSelect from '../../Components/ui/BaseSelect.vue';
+import TextInput from '../../Components/TextInput.vue';
+import PrimaryButton from '../../Components/PrimaryButton.vue';
 import GoogleSignInButton from '../../Components/GoogleSignInButton.vue';
-import ThemeToggle from '../../Components/ThemeToggle.vue';
 
 const router = useRouter();
 const { t } = useI18n();
@@ -228,17 +231,18 @@ const { t } = useI18n();
 const loading = ref(false);
 const error = ref('');
 const errors = reactive({});
-const showPwd = ref(false);
-const showConfirm = ref(false);
-const focused = ref('');
 const currentStep = ref(1);
-// Google OAuth state: id_token vérifié côté backend, pas de mot de passe.
+const attemptedStep1 = ref(false);
+const attemptedStep2 = ref(false);
+const transitionName = ref('step-next');
+
+// Google OAuth state
 const googleConfigured = isGoogleConfigured();
 const googleIdToken = ref('');
 const googleAvatar = ref('');
 const form = reactive({
   name: '', email: '', password: '', password_confirmation: '',
-  company_name: '', company_slug: '', industry: '', size: '', otherIndustry: ''
+  company_name: '', company_slug: '', industry: '', size: '',
 });
 const slugTouched = ref(false);
 
@@ -246,28 +250,95 @@ function slugify(value) {
   return (value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 }
 
-watch(() => form.name, (name) => {
+watch(() => form.company_name, (name) => {
   if (!slugTouched.value) form.company_slug = slugify(name);
 });
 
-// Password strength
+const industrySelectOptions = computed(() =>
+  industryOptions.map((value, index) => ({
+    value,
+    label: t(`auth.industry_options.${index}`),
+    // Trait de séparation avant « Autre ».
+    separator: index === industryOptions.length - 1,
+  })),
+);
+
+const sizeSelectOptions = computed(() => [
+  { value: 'petite', label: `${t('auth.size_petite')} (1-9)` },
+  { value: 'moyenne', label: `${t('auth.size_moyenne')} (10-49)` },
+  { value: 'grande', label: `${t('auth.size_grande')} (50+)` },
+]);
+
 const pwdStrength = computed(() => {
   const p = form.password;
   if (!p) return 0;
   let s = 0;
   if (p.length >= 8) s++;
-  if (/[A-Z]/.test(p)) s++;
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
   if (/[0-9]/.test(p)) s++;
   if (/[^A-Za-z0-9]/.test(p)) s++;
   return Math.max(1, s);
 });
-const pwdLabels = computed(() => ['very_weak', 'weak', 'medium', 'strong'].map(key => t(`auth.password_strength.${key}`)))
+const pwdLabels = computed(() => ['very_weak', 'weak', 'medium', 'strong'].map(key => t(`auth.password_strength.${key}`)));
 
-const canGoNext = computed(() => {
-  if (googleIdToken.value) return !!(form.name && form.email);
-  return form.name && form.email && form.password.length >= 8 &&
-    form.password === form.password_confirmation;
+const req = (field) => {
+  const key = 'validation.required';
+  const msg = t(key, { attribute: field });
+  return msg === key ? `${field} est requis.` : msg;
+};
+
+const step1Errors = computed(() => {
+  if (!attemptedStep1.value) return {};
+  const e = {};
+  if (!form.company_name.trim()) e.company_name = req(t('auth.company_name'));
+  if (!form.company_slug.trim()) e.company_slug = req(t('auth.company_domain'));
+  return e;
 });
+
+const step2Errors = computed(() => {
+  if (!attemptedStep2.value) return {};
+  const e = {};
+  if (!form.name.trim()) e.name = req(t('auth.name'));
+  if (!form.email.trim()) e.email = req(t('auth.email'));
+  if (!googleIdToken.value) {
+    if (!form.password) e.password = req(t('auth.password'));
+    else if (form.password.length < 8 || !/[A-Z]/.test(form.password) || !/[a-z]/.test(form.password) || !/[0-9]/.test(form.password) || !/[^A-Za-z0-9]/.test(form.password)) {
+      e.password = t('auth.password_requirements_error');
+    }
+    if (!form.password_confirmation) e.password_confirmation = req(t('auth.confirm_password'));
+    else if (form.password !== form.password_confirmation) e.password_confirmation = t('auth.passwords_mismatch');
+  }
+  return e;
+});
+
+function step1Valid() {
+  return !!(form.company_name.trim() && form.company_slug.trim());
+}
+
+function goNext() {
+  attemptedStep1.value = true;
+  error.value = '';
+  if (!step1Valid()) return;
+  transitionName.value = 'step-next';
+  currentStep.value = 2;
+}
+
+function goBack() {
+  transitionName.value = 'step-prev';
+  currentStep.value = 1;
+  error.value = '';
+}
+
+function onSubmit() {
+  if (currentStep.value === 1) {
+    goNext();
+    return;
+  }
+  attemptedStep2.value = true;
+  const hasStep2Errors = Object.keys(step2Errors.value).length > 0;
+  if (hasStep2Errors) return;
+  register();
+}
 
 function cancelGoogle() {
   googleIdToken.value = '';
@@ -286,7 +357,6 @@ async function onGoogleCredential(idToken) {
   try {
     const { data: profile } = await axios.post('/auth/google/profile', { id_token: idToken });
     if (!profile.is_new) {
-      // Compte existant (ou e-mail déjà inscrit) : connexion directe.
       const { data } = await axios.post('/auth/google', { id_token: idToken });
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
@@ -294,7 +364,6 @@ async function onGoogleCredential(idToken) {
       router.push({ name: 'Dashboard' });
       return;
     }
-    // Nouveau compte : pré-remplissage, l'utilisateur complète l'entreprise.
     form.name = profile.name || '';
     form.email = profile.email || '';
     googleIdToken.value = idToken;
@@ -307,7 +376,6 @@ async function onGoogleCredential(idToken) {
 }
 
 onMounted(async () => {
-  // Retour depuis Login avec un compte Google nouveau : reprise du flux.
   const pending = sessionStorage.getItem('google_id_token');
   if (pending) {
     sessionStorage.removeItem('google_id_token');
@@ -315,16 +383,28 @@ onMounted(async () => {
   }
 });
 
+function applyServerErrors(apiErrors) {
+  Object.assign(errors, apiErrors || {});
+  const step1Fields = ['company_name', 'company_slug', 'industry', 'size'];
+  const hasStep1Error = step1Fields.some((k) => !!apiErrors?.[k]);
+  if (hasStep1Error) {
+    attemptedStep1.value = true;
+    transitionName.value = 'step-prev';
+    currentStep.value = 1;
+  } else {
+    attemptedStep2.value = true;
+    currentStep.value = 2;
+  }
+}
+
 async function register() {
   loading.value = true;
   error.value = '';
   Object.keys(errors).forEach(k => delete errors[k]);
   try {
-    form.company_name = form.company_name || form.name;
-    form.company_slug = form.company_slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-    if (form.industry === 'Autre') form.industry = form.otherIndustry.trim() || 'Autre';
+    form.company_name = form.company_name.trim();
+    form.company_slug = (form.company_slug || slugify(form.company_name)).trim();
     if (googleIdToken.value) {
-      // Compte Google : e-mail déjà vérifié, connexion directe après création.
       const payload = {
         id_token: googleIdToken.value,
         company_name: form.company_name,
@@ -339,13 +419,23 @@ async function register() {
       router.push({ name: 'Dashboard' });
       return;
     }
-    const payload = { ...form };
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      password: form.password,
+      password_confirmation: form.password_confirmation,
+      company_name: form.company_name,
+      company_slug: form.company_slug,
+      industry: form.industry || undefined,
+      size: form.size || undefined,
+    };
     const { data } = await axios.post('/auth/register', payload);
     localStorage.setItem('user', JSON.stringify(data.user));
     if (data.user?.locale) switchLocale(data.user.locale);
     router.push({ name: 'VerifyEmail', query: { email: form.email, ...(data.email_sent === false ? { mail_failed: '1' } : {}) } });
   } catch (err) {
-    if (err.response?.status === 422) Object.assign(errors, err.response.data.errors || {});
+    const apiErrors = err.response?.data?.errors;
+    if (err.response?.status === 422 && apiErrors) applyServerErrors(apiErrors);
     error.value = err.response?.data?.message || t('auth.register_error');
   } finally {
     loading.value = false;
@@ -354,230 +444,53 @@ async function register() {
 </script>
 
 <style scoped>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
-
-.auth-root {
-  display: flex; min-height: 100vh; min-height: 100dvh;
-  font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
-  background: #0a0a0a;
+.step-pane {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
-
-/* LEFT */
-.auth-left {
-  position: relative; width: 480px; flex-shrink: 0;
-  overflow: hidden; display: flex; align-items: center;
-  background: linear-gradient(160deg, #0d1117 0%, #0f1f18 50%, #0a1510 100%);
+.step-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  margin-top: -4px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--auth-text-muted);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.15s ease;
 }
-@media (max-width: 1024px) { .auth-left { display: none; } }
-.orb { position: absolute; border-radius: 50%; pointer-events: none; filter: blur(70px); animation: orbDrift 18s ease-in-out infinite alternate; }
-.orb-1 { width: 450px; height: 450px; top: -150px; left: -150px; background: radial-gradient(circle, rgba(16,185,129,0.3), transparent 70%); }
-.orb-2 { width: 350px; height: 350px; bottom: -100px; right: -100px; background: radial-gradient(circle, rgba(5,150,105,0.2), transparent 70%); animation-delay: -8s; }
-.orb-3 { width: 250px; height: 250px; top: 50%; left: 50%; transform: translate(-50%,-50%); background: radial-gradient(circle, rgba(52,211,153,0.12), transparent 70%); animation: orbDrift3 18s ease-in-out infinite alternate -14s; }
-@keyframes orbDrift { 0%{transform:translate(0,0) scale(1)} 100%{transform:translate(20px,30px) scale(1.07)} }
-@keyframes orbDrift3 { 0%{transform:translate(-50%,-50%) scale(1)} 100%{transform:translate(calc(-50% + 20px),calc(-50% + 30px)) scale(1.07)} }
-.grid-overlay { position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px); background-size: 48px 48px; mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent); }
+.step-back:hover { color: var(--auth-text); }
+.step-back svg { width: 16px; height: 16px; }
 
-.auth-left-content { position: relative; z-index: 10; padding: 48px; display: flex; flex-direction: column; height: 100%; justify-content: center; }
-.auth-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; margin-bottom: 40px; }
-.auth-logo-icon { width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; background: linear-gradient(135deg, #10b981, #059669); display: flex; align-items: center; justify-content: center; color: white; box-shadow: 0 4px 16px rgba(16,185,129,0.4); }
-.auth-logo-icon svg { width: 20px; height: 20px; }
-.auth-logo-name { font-size: 15px; font-weight: 800; color: #fff; letter-spacing: -0.02em; }
-.auth-logo-sub { font-size: 12px; color: rgba(255,255,255,0.4); margin-top: 1px; }
-.auth-left-title { font-size: 40px; font-weight: 900; color: #fff; line-height: 1.1; letter-spacing: -0.04em; margin: 0 0 16px; }
-.auth-left-title span { background: linear-gradient(135deg, #10b981, #34d399); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-.auth-left-desc { font-size: 14px; color: rgba(255,255,255,0.5); line-height: 1.65; margin-bottom: 40px; }
-
-/* Left steps */
-.left-steps { display: flex; flex-direction: column; gap: 0; margin-bottom: 40px; }
-.left-step { display: flex; gap: 14px; align-items: center; padding: 12px 0; opacity: 0.4; transition: opacity 0.3s; }
-.left-step.active { opacity: 1; }
-.ls-num { width: 32px; height: 32px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.6); flex-shrink: 0; }
-.left-step.active .ls-num { border-color: #10b981; color: #10b981; }
-.left-step.done .ls-num { background: #10b981; border-color: #10b981; color: white; }
-.ls-num svg { width: 14px; height: 14px; }
-.ls-title { font-size: 14px; font-weight: 600; color: #fff; }
-.ls-sub { font-size: 12px; color: rgba(255,255,255,0.4); }
-.ls-connector { width: 1px; height: 20px; background: rgba(255,255,255,0.1); margin: 0 0 0 16px; transition: background 0.3s; }
-.ls-connector.done { background: rgba(16,185,129,0.5); }
-
-/* Testimonial */
-.left-testimonial { display: flex; gap: 14px; align-items: flex-start; padding: 16px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; }
-.test-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #ef4444); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700; color: white; flex-shrink: 0; }
-.test-quote { font-size: 13px; color: rgba(255,255,255,0.7); line-height: 1.5; font-style: italic; margin-bottom: 6px; }
-.test-author { font-size: 11px; color: rgba(255,255,255,0.35); }
-
-/* RIGHT */
-.auth-right { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 40px 24px; background: #fafafa; position: relative; overflow-y: auto; }
-.auth-mobile-logo { display: none; margin-bottom: 32px; }
-@media (max-width: 1024px) { .auth-mobile-logo { display: flex; } }
-
-.auth-card { width: 100%; max-width: 480px; background: #fff; border-radius: 24px; border: 1px solid #e5e7eb; box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 20px 60px rgba(0,0,0,0.06); padding: 40px; }
-
-/* Mobile steps */
-.mobile-steps { display: flex; align-items: center; margin-bottom: 28px; }
-.ms-step { display: flex; align-items: center; gap: 8px; }
-.ms-dot { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #e5e7eb; background: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; color: #9ca3af; transition: all 0.3s; }
-.ms-step.active .ms-dot { border-color: #10b981; color: #10b981; }
-.ms-step.done .ms-dot { background: #10b981; border-color: #10b981; color: white; }
-.ms-dot svg { width: 12px; height: 12px; }
-.ms-label { font-size: 12px; font-weight: 600; color: #9ca3af; }
-.ms-step.active .ms-label { color: #10b981; }
-.ms-bar { flex: 1; height: 2px; background: #e5e7eb; margin: 0 12px; transition: background 0.4s; }
-.ms-bar.done { background: #10b981; }
-
-.auth-card-header { text-align: center; margin-bottom: 28px; }
-.auth-card-title { font-size: 24px; font-weight: 900; color: #0f0f0f; letter-spacing: -0.03em; margin: 0 0 6px; }
-.auth-card-sub { font-size: 13px; color: #9ca3af; }
-
-.auth-alert { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 12px; font-size: 13px; font-weight: 500; margin-bottom: 20px; }
-.auth-alert svg { width: 16px; height: 16px; flex-shrink: 0; }
-.auth-alert-error { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; }
-.slide-down-enter-active, .slide-down-leave-active { transition: all 0.3s cubic-bezier(0.16,1,0.3,1); }
-.slide-down-enter-from { opacity: 0; transform: translateY(-8px); }
-.slide-down-leave-to { opacity: 0; transform: translateY(-4px); }
-
-/* Step transition */
-.step-slide-enter-active, .step-slide-leave-active { transition: all 0.35s cubic-bezier(0.16,1,0.3,1); }
-.step-slide-enter-from { opacity: 0; transform: translateX(24px); }
-.step-slide-leave-to { opacity: 0; transform: translateX(-24px); }
-
-.auth-form { display: flex; flex-direction: column; gap: 18px; }
-.field-group { display: flex; flex-direction: column; gap: 6px; }
-.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.field-label { font-size: 13px; font-weight: 600; color: #374151; }
-.field-req { color: #ef4444; margin-left: 2px; }
-.field-wrap { display: flex; align-items: center; border: 1.5px solid #e5e7eb; border-radius: 12px; background: #f9fafb; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s, background 0.2s; }
-.field-wrap.field-focused { border-color: #10b981; box-shadow: 0 0 0 3px rgba(16,185,129,0.12); background: #fff; }
-.field-wrap.field-error { border-color: #ef4444; }
-.field-icon { width: 44px; display: flex; align-items: center; justify-content: center; color: #9ca3af; flex-shrink: 0; }
-.field-icon svg { width: 16px; height: 16px; }
-.field-focused .field-icon { color: #10b981; }
-.field-input { flex: 1; min-width: 0; padding: 12px 12px 12px 0; font-size: 14px; color: #0f0f0f; background: transparent; border: none; outline: none; font-family: inherit; }
-.field-input::placeholder { color: #d1d5db; }
-.field-select { padding: 12px 8px 12px 0; appearance: none; cursor: pointer; }
-.select-wrap::after { content: '▾'; position: absolute; right: 14px; color: #9ca3af; pointer-events: none; font-size: 12px; }
-.select-wrap { position: relative; }
-.field-toggle { padding: 0 14px; color: #9ca3af; background: none; border: none; cursor: pointer; transition: color 0.2s; height: 100%; display: flex; align-items: center; }
-.field-toggle:hover { color: #374151; }
-.field-toggle svg { width: 18px; height: 18px; }
-.field-error-msg { font-size: 12px; color: #ef4444; font-weight: 500; }
-
-/* Password strength */
-.pwd-strength { display: flex; align-items: center; gap: 8px; }
-.pwd-bars { display: flex; gap: 4px; flex: 1; }
-.pwd-bar { flex: 1; height: 3px; border-radius: 99px; background: #e5e7eb; transition: background 0.3s; }
-.pwd-lvl-1 { background: #ef4444; }
-.pwd-lvl-2 { background: #f59e0b; }
-.pwd-lvl-3 { background: #3b82f6; }
-.pwd-lvl-4 { background: #10b981; }
-.pwd-label { font-size: 11px; font-weight: 600; }
-.pwd-lvl-1-txt { color: #ef4444; }
-.pwd-lvl-2-txt { color: #f59e0b; }
-.pwd-lvl-3-txt { color: #3b82f6; }
-.pwd-lvl-4-txt { color: #10b981; }
-
-/* Trial summary */
-.trial-card {
-  position: relative; padding: 26px 22px 20px; border-radius: 18px;
-  border: 1.5px solid rgba(16,185,129,0.35);
-  background: linear-gradient(160deg, #f0fdf4 0%, #ffffff 65%);
-  text-align: center;
+.step-next-enter-active,
+.step-next-leave-active,
+.step-prev-enter-active,
+.step-prev-leave-active {
+  transition: opacity 250ms cubic-bezier(0.23, 1, 0.32, 1), transform 250ms cubic-bezier(0.23, 1, 0.32, 1);
 }
-.trial-badge {
-  position: absolute; top: -1px; left: 50%; transform: translateX(-50%);
-  font-size: 11px; font-weight: 800; letter-spacing: 0.04em;
-  padding: 4px 12px; border-radius: 0 0 9px 9px;
-  background: linear-gradient(135deg, #10b981, #059669); color: #fff;
-  white-space: nowrap;
-}
-.trial-icon {
-  width: 52px; height: 52px; margin: 8px auto 12px; border-radius: 16px;
-  display: flex; align-items: center; justify-content: center;
-  background: #fff; border: 1px solid rgba(16,185,129,0.25);
-  color: #059669; box-shadow: 0 8px 20px rgba(16,185,129,0.12);
-}
-.trial-icon svg { width: 26px; height: 26px; }
-.trial-title { font-size: 17px; font-weight: 800; color: #0f0f0f; letter-spacing: -0.02em; margin-bottom: 6px; }
-.trial-desc { font-size: 12.5px; color: #6b7280; line-height: 1.6; margin-bottom: 16px; }
-.trial-feats { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; text-align: left; }
-.trial-feats li { display: flex; align-items: flex-start; gap: 8px; font-size: 12.5px; color: #374151; line-height: 1.45; }
-.trial-feats svg { width: 15px; height: 15px; color: #10b981; flex-shrink: 0; margin-top: 1px; }
+.step-next-enter-from,
+.step-prev-leave-to { opacity: 0; transform: translateX(10px); }
+.step-next-leave-to,
+.step-prev-enter-from { opacity: 0; transform: translateX(-10px); }
 
-.trial-recap {
-  margin-top: 14px; border: 1px solid #e5e7eb; border-radius: 14px;
-  background: #f9fafb; overflow: hidden;
-}
-.trial-recap-row {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 10px 14px; font-size: 12.5px;
-}
-.trial-recap-row + .trial-recap-row { border-top: 1px solid #eceef1; }
-.trial-recap-row span { color: #9ca3af; font-weight: 500; flex-shrink: 0; }
-.trial-recap-row strong { color: #0f0f0f; font-weight: 700; text-align: right; }
-
-.trial-note { margin-top: 12px; font-size: 11.5px; color: #9ca3af; line-height: 1.5; text-align: center; }
-
-@keyframes spin { to { transform: rotate(360deg); } }
-
-.step2-actions { display: flex; gap: 10px; align-items: center; }
-.btn-back { display: flex; align-items: center; gap: 6px; padding: 14px 18px; border-radius: 12px; border: 1.5px solid #e5e7eb; background: #fff; color: #374151; font-size: 14px; font-weight: 600; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
-.btn-back svg { width: 16px; height: 16px; }
-.btn-back:hover { border-color: #10b981; color: #10b981; }
-
-/* Submit */
-.auth-submit-btn { display: flex; align-items: center; justify-content: center; width: 100%; padding: 14px; border-radius: 12px; border: none; cursor: pointer; font-size: 15px; font-weight: 700; color: white; background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 14px rgba(5,150,105,0.35); transition: all 0.25s cubic-bezier(0.16,1,0.3,1); position: relative; overflow: hidden; }
-.auth-submit-btn::before { content: ''; position: absolute; inset: 0; background: linear-gradient(135deg, #34d399, #10b981); opacity: 0; transition: opacity 0.3s; }
-.auth-submit-btn:hover:not(:disabled)::before { opacity: 1; }
-.auth-submit-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(5,150,105,0.45); }
-.auth-submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-.btn-inner, .btn-loader { display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; z-index: 1; }
-.btn-inner svg, .btn-loader svg { width: 18px; height: 18px; }
-.spin { animation: spinAnim 0.8s linear infinite; }
-@keyframes spinAnim { to { transform: rotate(360deg); } }
-.flex-1 { flex: 1; }
-
-.auth-switch-text { text-align: center; font-size: 13px; color: #9ca3af;
-margin-top: 24px; }
-.auth-divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: #9ca3af; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
-.auth-divider::before, .auth-divider::after { content: ''; flex: 1; height: 1px; background: #e5e7eb; }
-.google-linked { display: flex; align-items: center; gap: 10px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; margin-bottom: 18px; font-size: 13px; color: #166534; }
-.google-linked-avatar { width: 28px; height: 28px; border-radius: 50%; }
-.google-linked-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.google-linked-cancel { border: none; background: transparent; cursor: pointer; color: #166534; font-size: 14px; line-height: 1; }
-.auth-switch-link { font-weight: 700; color: #059669; text-decoration: none; transition: color 0.2s; }
-.auth-switch-link:hover { color: #047857; }
-
-.auth-footer { position: absolute; bottom: 24px; left: 0; right: 0; display: flex; justify-content: center; gap: 8px; align-items: center; font-size: 12px; color: #9ca3af; }
-.auth-footer a { color: #9ca3af; text-decoration: none; transition: color 0.2s; }
-.auth-footer a:hover { color: #374151; }
-.auth-footer-sep { opacity: 0.4; }
-
-@media (max-width: 640px) {
-  .auth-right {
-    justify-content: flex-start;
-    padding: 28px 16px calc(28px + env(safe-area-inset-bottom));
+@media (prefers-reduced-motion: reduce) {
+  .step-next-enter-active,
+  .step-next-leave-active,
+  .step-prev-enter-active,
+  .step-prev-leave-active {
+    transition: opacity 150ms ease;
+    transform: none;
   }
-  .auth-mobile-logo { margin-bottom: 20px; }
-  .auth-card { padding: 24px 20px; border-radius: 20px; }
-  .auth-card-header { margin-bottom: 24px; }
-  .auth-card-title { font-size: 21px; }
-  .auth-form { gap: 16px; }
-  .field-row { grid-template-columns: 1fr; }
-  .field-input { font-size: 16px; }
-  .trial-card { padding: 24px 18px 18px; }
-  .trial-recap-row { flex-direction: column; align-items: flex-start; gap: 2px; }
-  .trial-recap-row strong { text-align: left; }
-  .step2-actions { flex-direction: column-reverse; align-items: stretch; }
-  .btn-back { justify-content: center; }
-  .auth-footer {
-    position: static; margin-top: 24px; padding-bottom: env(safe-area-inset-bottom);
-    flex-wrap: wrap; text-align: center;
-  }
-}
-
-@media (max-width: 380px) {
-  .auth-right { padding-left: 12px; padding-right: 12px; }
-  .auth-card { padding: 20px 16px; }
-  .auth-card-title { font-size: 19px; }
+  .step-next-enter-from,
+  .step-next-leave-to,
+  .step-prev-enter-from,
+  .step-prev-leave-to { transform: none; }
 }
 </style>

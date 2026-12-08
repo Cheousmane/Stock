@@ -21,7 +21,7 @@ Table des matières
 
 ## Aperçu
 
-Application complète de gestion d'entreprise permettant la facturation, la gestion des stocks, des clients, fournisseurs, devis, bons de livraison, avoirs, achats, paiements, avec un système d'abonnements Stripe et un contrôle d'accès par rôles (RBAC).
+Application complète de gestion d'entreprise permettant la facturation, la gestion des stocks, des clients, fournisseurs, devis, bons de livraison, avoirs, achats, paiements, avec un système d'abonnements géré manuellement côté Super Admin et un contrôle d'accès par rôles (RBAC).
 
 **Public cible :** PME et TPE en zone XOF (Franc CFA Afrique de l'Ouest).
 
@@ -40,7 +40,7 @@ Application complète de gestion d'entreprise permettant la facturation, la gest
 | Activity Log | Spatie Laravel Activitylog |
 | PDF | barryvdh/laravel-dompdf ^3.1 |
 | Excel | maatwebsite/excel ^3.1 |
-| Paiement | Laravel Cashier ^16.5 (Stripe) |
+| Paiement | Laravel Cashier ^16.5 (dépendance présente ; abonnements gérés manuellement) |
 | Queue / Cache / Session | Database driver |
 
 ### Frontend
@@ -83,11 +83,11 @@ Application complète de gestion d'entreprise permettant la facturation, la gest
 - Clients (code, limite de crédit, solde)
 - Fournisseurs
 
-### Abonnements & Facturation
-- 4 plans : Free, Starter (15 000 XOF), Pro (35 000 XOF), Enterprise (100 000 XOF)
+### Abonnements & Quotas
+- 4 plans : Découverte (gratuit), Simple (4 500 XOF/mois), Pro (9 000 XOF/mois), Entreprise (15 000 XOF/mois)
 - Quotas : utilisateurs max, produits max, factures max, entrepôts max
-- Paiement Stripe avec portail client
-- Changement de plan (swap), annulation, reprise
+- Gestion centralisée/manuelle des abonnements côté Super Admin (attribution, renouvellement, essai, suspension, réactivation)
+- Les entreprises consultent leur plan/quotas en lecture seule (`/subscriptions/current`)
 
 ### Sécurité & Multi-tenant
 - Isolation complète des données par société (tenant)
@@ -202,11 +202,10 @@ CreditNote 1──* CreditNoteItem
 
 | Méthode | URI | Description | Throttle |
 |---|---|---|---|
-| POST | `/auth/register` | Inscription société + utilisateur | 5/60s |
-| POST | `/auth/login` | Connexion | 10/60s |
-| POST | `/auth/forgot-password` | Demande de réinitialisation de mot de passe | 5/60s |
-| POST | `/auth/reset-password` | Réinitialisation du mot de passe | 5/60s |
-| POST | `/stripe/webhook` | Webhook Stripe | - |
+| POST | `/auth/register` | Inscription société + utilisateur | 10/10min |
+| POST | `/auth/login` | Connexion | 10/15min |
+| POST | `/auth/forgot-password` | Demande de réinitialisation de mot de passe | 3/60min |
+| POST | `/auth/reset-password` | Réinitialisation du mot de passe | 5/60min |
 
 ### Endpoints authentifiés
 
@@ -249,10 +248,11 @@ Tous nécessitent `Authorization: Bearer {token}` et optionnellement `X-Tenant-S
 - `GET /profits/*` (summary, by-product, by-customer, by-invoice)
 - `POST /profits/recalculate/{invoice}`
 
-**Abonnements**
-- `GET /subscriptions/plans`, `/current`
-- `POST /subscribe`, `/cancel`, `/resume`, `/swap/{plan}`
-- `GET /invoice-portal`
+**Abonnements (côté entreprise, lecture seule)**
+- `GET /subscriptions/plans`, `GET /subscriptions/current`
+
+**Administration Super Admin (abonnements)**
+- `GET/PUT /admin/subscriptions/*` (plans, attribution, renouvellement, essai, suspension, réactivation, synchronisation freeze)
 
 **Société**
 - `GET/PUT /company`, `POST /company/logo`, `PUT /company/plan`
@@ -297,14 +297,14 @@ L'ordre de résolution du contexte tenant :
 
 ### Plans & Quotas
 
-| Plan | Prix | Quotas |
-|---|---|---|
-| Free | Gratuit | Limité |
-| Starter | 15 000 XOF/mois | Standards |
-| Pro | 35 000 XOF/mois | Élevés |
-| Enterprise | 100 000 XOF/mois | Illimités |
+| Plan | Slug | Prix | Quotas (utilisateurs / produits / factures / entrepôts) |
+|---|---|---:|---|
+| Découverte | `free` | Gratuit | 5 / 10 / 5 / 1 |
+| Simple | `starter` | 4 500 XOF/mois | 10 / 100 / 50 / 2 |
+| Pro | `pro` | 9 000 XOF/mois | 20 / illimité / illimité / 5 |
+| Entreprise | `enterprise` | 15 000 XOF/mois | illimités |
 
-Les quotas limitent : utilisateurs, produits, factures, entrepôts.
+Les quotas limitent : utilisateurs, produits, factures, entrepôts. La gestion des abonnements (attribution, renouvellement, essai, suspension/réactivation) est effectuée manuellement depuis le panneau Super Admin.
 
 ---
 
@@ -328,7 +328,7 @@ L'isolation multi-tenant est assurée à plusieurs niveaux :
 - Composer
 - MySQL 8+
 - Node.js 20+
-- Stripe Account (optionnel pour les paiements)
+- Compte Stripe optionnel (uniquement si vous utilisez des paiements Stripe côté factures)
 
 ### Étapes
 
@@ -378,9 +378,9 @@ npm run dev
 | `DB_CONNECTION` | `mysql` (production) / `sqlite` (tests) |
 | `SANCTUM_TOKEN_PREFIX` | Préfixe des tokens |
 | `SANCTUM_TOKEN_EXPIRATION` | Durée de validité (minutes) |
-| `STRIPE_KEY` | Clé publique Stripe |
-| `STRIPE_SECRET` | Clé secrète Stripe |
-| `STRIPE_WEBHOOK_SECRET` | Secret du webhook Stripe |
+| `STRIPE_KEY` | Clé publique Stripe (paiements factures, optionnel) |
+| `STRIPE_SECRET` | Clé secrète Stripe (paiements factures, optionnel) |
+| `STRIPE_WEBHOOK_SECRET` | Secret du webhook Stripe (si webhooks Stripe utilisés) |
 
 En production, configurez `APP_FRONTEND_URL` avec l'URL HTTPS publique du frontend (sans chemin, par exemple `https://app.exemple.com`), puis actualisez le cache de configuration Laravel (`php artisan config:clear` puis `php artisan config:cache`). Ne laissez pas l'URL locale de développement.
 

@@ -126,6 +126,7 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { toastApiError } from '../../utils/api';
 import { usePermissions } from '../../composables/usePermissions';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 
 const { can } = usePermissions();
 import { useI18n } from 'vue-i18n';
@@ -162,6 +163,15 @@ const sortBy = ref('name');
 const sortOrder = ref('asc');
 const deleteTarget = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('users.index', {
+  search, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const hasActiveFilters = computed(() => search.value);
 
@@ -216,6 +226,7 @@ function resetFilters() {
 }
 
 watch([search, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchUsers, 300);
 });

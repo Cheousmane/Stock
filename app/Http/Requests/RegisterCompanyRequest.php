@@ -36,7 +36,7 @@ class RegisterCompanyRequest extends FormRequest
             'company_name' => ['required', 'string', 'max:255'],
             'company_slug' => ['required', 'string', 'alpha_dash', 'max:255', 'unique:companies,slug'],
             'name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', $password, 'confirmed'],
             'industry' => ['sometimes', 'nullable', 'string', 'max:100'],
             'size' => ['sometimes', 'nullable', 'string', 'in:petite,moyenne,grande'],

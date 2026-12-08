@@ -24,8 +24,7 @@ class AdminSubscriptionController extends Controller
     public function __construct(
         private readonly SubscriptionService $subscriptions,
         private readonly QuotaService $quotas,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -97,17 +96,75 @@ class AdminSubscriptionController extends Controller
     public function updatePlan(Request $request, Plan $plan): JsonResponse
     {
         $validated = $request->validate([
-            'price_xof' => ['required', 'integer', 'min:0', 'max:1000000000000'],
+            'name' => ['sometimes', 'required', 'string', 'max:100'],
+            'description' => ['sometimes', 'nullable', 'string', 'max:500'],
+            'price_xof' => ['sometimes', 'required', 'integer', 'min:0', 'max:1000000000000'],
+            'features' => ['sometimes', 'nullable', 'array', 'max:20'],
+            'features.*' => ['string', 'max:150'],
+            'quotas' => ['sometimes', 'required', 'array'],
+            'quotas.max_users' => ['required_with:quotas', 'integer', 'min:-1', 'max:100000'],
+            'quotas.max_products' => ['required_with:quotas', 'integer', 'min:-1', 'max:100000'],
+            'quotas.max_invoices' => ['required_with:quotas', 'integer', 'min:-1', 'max:100000'],
+            'quotas.max_warehouses' => ['required_with:quotas', 'integer', 'min:-1', 'max:100000'],
+            'is_active' => ['sometimes', 'boolean'],
         ]);
 
-        $plan->update(['price_xof' => $validated['price_xof']]);
+        if (empty($validated)) {
+            return response()->json([
+                'message' => 'Aucune modification fournie.',
+            ], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        $before = $plan->only(['name', 'description', 'price_xof', 'features', 'quotas', 'is_active']);
+        $plan->fill($validated);
+        $changes = $plan->getDirty();
+
+        if (empty($changes)) {
+            return response()->json([
+                'message' => 'Aucune modification détectée.',
+                'data' => [
+                    'id' => $plan->id,
+                    'name' => $plan->name,
+                    'slug' => $plan->slug,
+                    'description' => $plan->description,
+                    'price_xof' => $plan->price_xof,
+                    'currency' => $plan->currency,
+                    'features' => $plan->features,
+                    'quotas' => $plan->quotas,
+                    'is_active' => $plan->is_active,
+                ],
+            ], Response::HTTP_OK);
+        }
+
+        $plan->save();
+
+        $after = $plan->only(['name', 'description', 'price_xof', 'features', 'quotas', 'is_active']);
+        $affectedCompanies = Company::where('plan_id', $plan->id)->count();
+
+        activity()
+            ->causedBy($request->user())
+            ->performedOn($plan)
+            ->event('plan.updated')
+            ->withProperties([
+                'before' => $before,
+                'after' => $after,
+                'changed' => array_keys($changes),
+                'affected_companies' => $affectedCompanies,
+            ])
+            ->log('Offre mise à jour: '.$plan->name);
 
         return response()->json([
-            'message' => 'Tarif de l’offre mis à jour.',
+            'message' => 'Offre mise à jour.',
             'data' => [
                 'id' => $plan->id,
+                'name' => $plan->name,
+                'slug' => $plan->slug,
+                'description' => $plan->description,
                 'price_xof' => $plan->price_xof,
                 'currency' => $plan->currency,
+                'features' => $plan->features,
+                'quotas' => $plan->quotas,
+                'is_active' => $plan->is_active,
             ],
         ], Response::HTTP_OK);
     }
@@ -180,7 +237,9 @@ class AdminSubscriptionController extends Controller
             'days' => ['required', 'integer', 'min:1', 'max:365'],
         ]);
 
+        $before = ['company_id' => $company->id, 'trial_ends_at' => optional($company->trial_ends_at)->toDateString()];
         $this->subscriptions->extendTrial($company, (int) $validated['days'], $request->user());
+        $request->attributes->set('admin_audit', ['before_state' => $before, 'after_state' => ['company_id' => $company->id, 'trial_ends_at' => optional($company->fresh()->trial_ends_at)->toDateString()]]);
 
         return response()->json([
             'message' => 'Période d’essai prolongée.',
@@ -228,7 +287,9 @@ class AdminSubscriptionController extends Controller
 
     public function reactivate(Request $request, Company $company): JsonResponse
     {
+        $before = ['company_id' => $company->id, 'status' => $company->status];
         $this->subscriptions->reactivate($company, $request->user());
+        $request->attributes->set('admin_audit', ['before_state' => $before, 'after_state' => ['company_id' => $company->id, 'status' => $company->fresh()->status]]);
 
         return response()->json([
             'message' => 'Abonnement réactivé.',
@@ -238,7 +299,9 @@ class AdminSubscriptionController extends Controller
 
     public function syncFreeze(Request $request, Company $company): JsonResponse
     {
+        $before = ['company_id' => $company->id, 'status' => $company->status];
         $stats = $this->subscriptions->syncFreezing($company);
+        $request->attributes->set('admin_audit', ['before_state' => $before, 'after_state' => ['company_id' => $company->id, 'status' => $company->fresh()->status, 'stats' => $stats]]);
         $this->subscriptions->log(
             $company,
             'subscription.freeze_sync',

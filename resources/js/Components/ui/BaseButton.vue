@@ -5,7 +5,7 @@
     :disabled="tag === 'button' ? (disabled || loading) : undefined"
     :aria-disabled="disabled || loading ? 'true' : undefined"
     :class="[
-      'inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap focus:outline-none select-none cursor-pointer transition-all duration-200 active:scale-[0.98]',
+      'inline-flex items-center justify-center gap-2 font-semibold whitespace-nowrap focus:outline-none select-none cursor-pointer transition-[transform,box-shadow,background-color,border-color,color,filter,opacity] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]',
       variantClasses[variant],
       sizeClasses[size],
       { 'opacity-50 pointer-events-none cursor-not-allowed': loading || disabled },
@@ -50,11 +50,11 @@ const linkProps = computed(() => {
 
 const variantClasses = {
   primary:
-    'bg-gradient-to-br from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-500/25 hover:shadow-md hover:shadow-emerald-500/30 hover:brightness-105 focus-visible:ring-4 focus-visible:ring-emerald-500/20 rounded-xl',
+    'bg-gradient-to-br from-[var(--dash-accent)] to-[#5a7fe0] text-white shadow-sm shadow-[var(--dash-accent)]/25 hover:shadow-md hover:shadow-[var(--dash-accent)]/30 hover:brightness-105 focus-visible:ring-4 focus-visible:ring-[var(--dash-accent)]/20 rounded-xl',
   secondary:
-    'bg-surface border border-border/80 text-text-primary shadow-xs hover:border-emerald-500/40 hover:bg-surface-secondary active:bg-surface-tertiary focus-visible:ring-4 focus-visible:ring-emerald-500/15 rounded-xl',
+    'bg-surface border border-border/80 text-text-primary shadow-xs hover:border-[var(--dash-accent)]/40 hover:bg-surface-secondary active:bg-surface-tertiary focus-visible:ring-4 focus-visible:ring-[var(--dash-accent)]/15 rounded-xl',
   ghost:
-    'text-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 hover:bg-emerald-500/10 active:bg-emerald-500/15 rounded-xl',
+    'text-text-secondary hover:text-[var(--dash-accent)] hover:bg-[var(--dash-accent)]/10 active:bg-[var(--dash-accent)]/15 rounded-xl',
   danger:
     'bg-gradient-to-br from-red-500 to-rose-600 text-white shadow-sm shadow-red-500/20 hover:shadow-md hover:shadow-red-500/25 hover:brightness-105 focus-visible:ring-4 focus-visible:ring-red-500/20 rounded-xl',
   'danger-ghost':

@@ -7,8 +7,10 @@ namespace App\Http\Controllers\Api\v1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UnitResource;
 use App\Models\Unit;
+use App\Support\TenantContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\Response;
 
 class UnitController extends Controller
@@ -40,7 +42,12 @@ class UnitController extends Controller
         $this->authorize('create', Unit::class);
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'code' => 'required|string|max:50',
+            'code' => [
+                'required',
+                'string',
+                'max:10',
+                Rule::unique('units', 'code')->where('company_id', TenantContext::getCompanyId()),
+            ],
         ], [], [
             'name' => 'nom',
             'code' => 'code',
@@ -55,7 +62,17 @@ class UnitController extends Controller
         $this->authorize('update', $unit);
         $validated = $request->validate([
             'name' => 'sometimes|string|max:255',
-            'code' => 'sometimes|string|max:50',
+            'code' => [
+                'sometimes',
+                'string',
+                'max:10',
+                Rule::unique('units', 'code')
+                    ->where('company_id', TenantContext::getCompanyId())
+                    ->ignore($unit->id),
+            ],
+        ], [], [
+            'name' => 'nom',
+            'code' => 'code',
         ]);
         $unit->update($validated);
 

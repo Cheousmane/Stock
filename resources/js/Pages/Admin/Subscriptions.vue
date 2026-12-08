@@ -1,19 +1,19 @@
 <template>
   <SuperAdminLayout>
-    <div class="space-y-5">
+    <div class="admin-page">
+      <div v-if="error" class="admin-card p-4 border-rose-500/25 bg-rose-500/[0.04] flex flex-col sm:flex-row sm:items-center gap-3">
+        <p class="text-sm font-semibold text-rose-600 flex-1">{{ error }}</p>
+        <button @click="refreshAll" class="admin-btn admin-btn-secondary">Réessayer</button>
+      </div>
       <!-- Header -->
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1">
-            {{ $t('adminPages.subscriptions.eyebrow', { count: pagination?.total ?? '…' }) }}
-          </p>
-          <h2 class="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-text-primary">{{ $t('admin.subscriptions') }}</h2>
-          <p class="text-sm text-text-tertiary mt-1 font-medium">
-            {{ $t('adminPages.subscriptions.description') }}
-          </p>
+          <p class="pro-eyebrow">{{ $t('adminPages.subscriptions.eyebrow', { count: pagination?.total ?? '…' }) }}</p>
+          <h2 class="pro-title">{{ $t('admin.subscriptions') }}</h2>
+          <p class="pro-subtitle">{{ $t('adminPages.subscriptions.description') }}</p>
         </div>
         <div class="flex items-center gap-2">
-          <button @click="refreshAll" :disabled="loading" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-extrabold rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow hover:-translate-y-px active:scale-[0.98] disabled:opacity-50 transition">
+          <button @click="refreshAll" :disabled="loading" class="admin-btn admin-btn-primary">
             <svg class="w-4 h-4" :class="{ 'animate-spin': loading }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992V4.356m-4.992 4.992l2.121-2.121a9 9 0 11-3.464 8.193" />
             </svg>
@@ -24,36 +24,63 @@
 
       <!-- Plan distribution -->
       <div v-if="plans.length" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div v-for="plan in plans" :key="plan.id" class="p-4 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-400/40 transition-all">
+        <div v-for="plan in plans" :key="plan.id" class="p-4 admin-card admin-card-hover">
           <div class="flex items-center justify-between gap-2">
             <p class="text-sm font-extrabold text-text-primary truncate">{{ plan.name }}</p>
-            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full" :class="plan.slug === 'free' ? 'bg-neutral-500/10 text-neutral-500 border border-neutral-500/20' : 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20'">{{ plan.slug }}</span>
+            <span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full" :class="plan.slug === 'free' ? 'bg-neutral-500/10 text-neutral-500 border border-neutral-500/20' : 'bg-[var(--dash-accent)]/10 text-[var(--dash-accent)] border border-[var(--dash-accent)]/20'">{{ plan.slug }}</span>
           </div>
           <p class="mt-2 text-xl font-black tabular-nums text-text-primary">{{ plan.companies_count }} <span class="text-xs font-bold text-text-tertiary">{{ $t('adminPages.companies.company_plural') }}</span></p>
           <div class="mt-0.5 flex items-center justify-between gap-2">
             <p class="text-xs font-semibold text-text-tertiary">{{ plan.price_xof > 0 ? formatCurrency(plan.price_xof, plan.currency) + '/' + $t('adminPages.subscriptions.month') : $t('adminPages.subscriptions.free') }}</p>
             <button
               type="button"
-              class="text-[11px] font-extrabold text-emerald-700 dark:text-emerald-400 hover:underline disabled:opacity-50"
+              class="text-[11px] font-extrabold text-[var(--dash-accent)] hover:underline disabled:opacity-50"
               :disabled="savingPlanId === plan.id"
               @click="startEditingPlan(plan)"
             >{{ $t('common.edit') }}</button>
           </div>
-          <form v-if="editingPlanId === plan.id" class="mt-3 space-y-2" @submit.prevent="savePlanPrice(plan)">
-            <label class="block text-[11px] font-bold text-text-secondary" :for="`plan-price-${plan.id}`">{{ $t('adminPages.subscriptions.monthly_price') }}</label>
-            <input
-              :id="`plan-price-${plan.id}`"
-              v-model.number="planPriceInput"
-              type="number"
-              min="0"
-              max="1000000000000"
-              step="1"
-              required
-              class="w-full px-3 py-2 text-sm font-bold rounded-xl border border-border bg-surface text-text-primary focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/10 outline-none"
-            />
+          <form v-if="editingPlanId === plan.id" class="mt-3 space-y-3" @submit.prevent="savePlanPrice(plan)">
+            <div>
+              <label class="block text-[11px] font-bold text-text-secondary mb-1">Nom de l'offre</label>
+              <input v-model="planForm.name" type="text" required class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-border bg-surface text-text-primary focus:border-[var(--dash-accent)] focus:ring-2 focus:ring-[var(--dash-accent)]/10 outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-text-secondary mb-1">Description</label>
+              <input v-model="planForm.description" type="text" class="w-full px-3 py-2 text-sm font-medium rounded-xl border border-border bg-surface text-text-primary focus:border-[var(--dash-accent)] focus:ring-2 focus:ring-[var(--dash-accent)]/10 outline-none" />
+            </div>
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input v-model="planForm.is_active" type="checkbox" class="rounded border-border text-[var(--dash-accent)] focus:ring-[var(--dash-accent)]/20" />
+              <span class="text-[11px] font-bold text-text-secondary">Offre active (visible sur la landing)</span>
+            </label>
+            <div>
+              <label class="block text-[11px] font-bold text-text-secondary mb-1">Prix mensuel (FCFA)</label>
+              <input v-model.number="planForm.price_xof" type="number" min="0" max="1000000000000" step="1" required class="w-full px-3 py-2 text-sm font-bold rounded-xl border border-border bg-surface text-text-primary focus:border-[var(--dash-accent)] focus:ring-2 focus:ring-[var(--dash-accent)]/10 outline-none" />
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-text-secondary mb-1">Utilisateurs (-1 = illimité)</label>
+                <input v-model.number="planForm.max_users" type="number" min="-1" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-border bg-surface text-text-primary outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-text-secondary mb-1">Produits (-1 = illimité)</label>
+                <input v-model.number="planForm.max_products" type="number" min="-1" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-border bg-surface text-text-primary outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-text-secondary mb-1">Factures / mois (-1 = illimité)</label>
+                <input v-model.number="planForm.max_invoices" type="number" min="-1" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-border bg-surface text-text-primary outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-text-secondary mb-1">Entrepôts (-1 = illimité)</label>
+                <input v-model.number="planForm.max_warehouses" type="number" min="-1" class="w-full px-3 py-2 text-xs font-semibold rounded-xl border border-border bg-surface text-text-primary outline-none" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-text-secondary mb-1">Fonctionnalités (une par ligne)</label>
+              <textarea v-model="planForm.featuresText" rows="4" class="w-full px-3 py-2 text-xs font-medium rounded-xl border border-border bg-surface text-text-primary outline-none resize-y"></textarea>
+            </div>
             <p v-if="planError" class="text-xs font-semibold text-red-600">{{ planError }}</p>
             <div class="flex items-center gap-2">
-              <button type="submit" :disabled="savingPlanId === plan.id" class="px-3 py-1.5 text-xs font-extrabold rounded-lg bg-emerald-600 text-white hover:bg-emerald-700 disabled:opacity-50">
+              <button type="submit" :disabled="savingPlanId === plan.id" class="px-3 py-1.5 text-xs font-extrabold rounded-lg admin-btn admin-btn-primary !py-1.5 !px-3 text-xs">
                 {{ savingPlanId === plan.id ? $t('common.saving') : $t('common.save') }}
               </button>
               <button type="button" class="px-2 py-1.5 text-xs font-bold text-text-tertiary hover:text-text-primary" @click="cancelEditingPlan">{{ $t('common.cancel') }}</button>
@@ -106,34 +133,38 @@
       </div>
 
       <!-- Filters -->
-      <div class="pro-filterbar">
-        <label class="flex items-center gap-2.5 flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-surface-secondary/70 border border-border/60 focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10 transition">
-          <svg class="w-4 h-4 text-text-tertiary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-          <input v-model="filters.search" :placeholder="$t('adminPages.companies.search')" class="w-full bg-transparent text-sm font-semibold text-text-primary placeholder:text-text-tertiary placeholder:font-medium outline-none" @input="debouncedSearch" />
+      <div class="admin-card p-3 flex flex-col lg:flex-row gap-3">
+        <label class="relative flex-1 min-w-0">
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+          <input v-model="filters.search" :placeholder="$t('adminPages.companies.search')" class="admin-input !pl-9" @input="debouncedSearch" />
         </label>
         <div class="flex flex-wrap items-center gap-2">
-          <select v-model="filters.subscription_status" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchCompanies(1)">
-            <option value="">{{ $t('adminPages.subscriptions.all_subscriptions') }}</option>
-            <option value="trial">{{ $t('adminPages.companies.trial_in_progress') }}</option>
-            <option value="expiring">{{ $t('adminPages.subscriptions.expiring_soon') }}</option>
-            <option value="frozen">{{ $t('adminPages.subscriptions.with_frozen_data') }}</option>
-          </select>
-          <select v-model="filters.plan_id" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchCompanies(1)">
-            <option value="">{{ $t('adminPages.subscriptions.all_plans') }}</option>
-            <option v-for="plan in plans" :key="plan.id" :value="plan.id">{{ plan.name }}</option>
-          </select>
-          <select v-model="filters.status" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchCompanies(1)">
-            <option value="">{{ $t('adminPages.subscriptions.all_statuses') }}</option>
-            <option value="active">{{ $t('adminPages.companies.statuses.active') }}</option>
-            <option value="trial">{{ $t('adminPages.companies.statuses.trial') }}</option>
-            <option value="suspended">{{ $t('adminPages.companies.statuses.suspended') }}</option>
-            <option value="disabled">{{ $t('adminPages.companies.statuses.disabled') }}</option>
-          </select>
+          <BaseSelect
+            v-model="filters.subscription_status"
+            :options="subscriptionStatusOptions"
+            size="sm"
+            class="!w-auto min-w-[190px]"
+            @update:modelValue="fetchCompanies(1)"
+          />
+          <BaseSelect
+            v-model="filters.plan_id"
+            :options="planFilterOptions"
+            size="sm"
+            class="!w-auto min-w-[170px]"
+            @update:modelValue="fetchCompanies(1)"
+          />
+          <BaseSelect
+            v-model="filters.status"
+            :options="statusFilterOptions"
+            size="sm"
+            class="!w-auto min-w-[170px]"
+            @update:modelValue="fetchCompanies(1)"
+          />
         </div>
       </div>
 
       <!-- Table -->
-      <div class="rounded-[1.25rem] bg-surface border border-border/70 shadow-sm overflow-hidden">
+      <div class="admin-card overflow-hidden">
         <div v-if="loading" class="p-6 space-y-3">
           <div v-for="i in 6" :key="i" class="flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-surface-tertiary animate-pulse shrink-0" />
@@ -141,23 +172,23 @@
           </div>
         </div>
         <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[980px]">
+          <table class="admin-table min-w-[980px]">
             <thead>
               <tr class="border-b border-border/70 text-left text-[11px] font-extrabold text-text-tertiary uppercase tracking-[0.1em] bg-surface-secondary/50">
-                <th class="px-5 py-4">{{ $t('adminPages.companies.company') }}</th>
-                <th class="px-5 py-4">{{ $t('adminPages.companies.plan') }}</th>
-                <th class="px-5 py-4">{{ $t('common.status') }}</th>
-                <th class="px-5 py-4">{{ $t('adminPages.subscriptions.trial') }}</th>
-                <th class="px-5 py-4">{{ $t('admin.subscriptions') }}</th>
-                <th class="px-5 py-4">{{ $t('adminPages.companies.frozen') }}</th>
-                <th class="px-5 py-4 text-right">{{ $t('common.actions') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.company') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.plan') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('common.status') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('adminPages.subscriptions.trial') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('admin.subscriptions') }}</th>
+                <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.frozen') }}</th>
+                <th scope="col" class="px-5 py-4 text-right">{{ $t('common.actions') }}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-border/50">
-              <tr v-for="company in companies" :key="company.id" class="hover:bg-emerald-500/[0.04] transition-colors group">
+              <tr v-for="company in companies" :key="company.id" class="group">
                 <td class="px-5 py-3.5">
                   <div class="flex items-center gap-3">
-                    <span class="flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm font-black shrink-0 shadow-md shadow-emerald-500/20">{{ (company.name || '?').charAt(0).toUpperCase() }}</span>
+                    <span class="flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--dash-accent)] text-white text-sm font-black shrink-0 shadow-md shadow-[var(--dash-accent)]/20">{{ (company.name || '?').charAt(0).toUpperCase() }}</span>
                     <div class="min-w-0">
                       <p class="text-sm font-extrabold text-text-primary truncate">{{ company.name }}</p>
                       <p class="text-xs text-text-tertiary font-mono truncate">{{ company.slug }}</p>
@@ -196,9 +227,9 @@
                 </td>
                 <td class="px-5 py-3.5">
                   <div class="flex items-center justify-end gap-1.5 opacity-60 group-hover:opacity-100 transition-opacity">
-                    <button @click="openDetails(company.id)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-blue-600 hover:text-white bg-blue-500/10 hover:bg-blue-600 border border-blue-500/20 rounded-xl transition">{{ $t('adminPages.companies.manage') }}</button>
-                    <button v-if="company.status !== 'suspended'" @click="quickSuspend(company)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-rose-600 hover:text-white bg-rose-500/10 hover:bg-rose-600 border border-rose-500/20 rounded-xl transition">{{ $t('adminPages.subscriptions.suspend') }}</button>
-                    <button v-else @click="quickReactivate(company)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-emerald-600 hover:text-white bg-emerald-500/10 hover:bg-emerald-600 border border-emerald-500/20 rounded-xl transition">{{ $t('adminPages.subscriptions.reactivate') }}</button>
+                    <button @click="openDetails(company.id)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider admin-btn admin-btn-ghost !px-3 !py-1.5 text-xs !text-blue-600 hover:!bg-blue-500/10">{{ $t('adminPages.companies.manage') }}</button>
+                    <button v-if="company.status !== 'suspended'" @click="quickSuspend(company)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider admin-btn admin-btn-danger !px-3 !py-1.5 text-xs">{{ $t('adminPages.subscriptions.suspend') }}</button>
+                    <button v-else @click="quickReactivate(company)" class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider admin-btn !px-3 !py-1.5 text-xs !bg-emerald-500/10 !text-emerald-600 !border !border-emerald-500/20 hover:!bg-emerald-500 hover:!text-white">{{ $t('adminPages.subscriptions.reactivate') }}</button>
                   </div>
                 </td>
               </tr>
@@ -214,12 +245,12 @@
           <p class="text-xs text-text-tertiary mt-1">{{ $t('adminPages.companies.empty_description') }}</p>
         </div>
 
-        <div v-if="pagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border/70 bg-surface-secondary/40">
-          <p class="text-xs font-bold text-text-tertiary tabular-nums">{{ pagination.from ?? 0 }}–{{ pagination.to ?? 0 }} sur {{ pagination.total }}</p>
+        <div v-if="pagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border/60 bg-surface-secondary/30">
+          <p class="text-xs font-semibold text-text-tertiary tabular-nums">{{ pagination.from ?? 0 }}–{{ pagination.to ?? 0 }} sur {{ pagination.total }}</p>
           <div class="flex items-center gap-1.5">
-            <button :disabled="!pagination.prev_page_url" @click="fetchCompanies(pagination.current_page - 1)" class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface text-sm hover:border-emerald-400/50 hover:text-emerald-600 disabled:opacity-40 transition">←</button>
+            <button :disabled="!pagination.prev_page_url" @click="fetchCompanies(pagination.current_page - 1)" class="pro-page-btn" aria-label="Page précédente">‹</button>
             <span class="px-3 text-[13px] font-extrabold text-text-primary tabular-nums">{{ pagination.current_page }} / {{ pagination.last_page }}</span>
-            <button :disabled="!pagination.next_page_url" @click="fetchCompanies(pagination.current_page + 1)" class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface text-sm hover:border-emerald-400/50 hover:text-emerald-600 disabled:opacity-40 transition">→</button>
+            <button :disabled="!pagination.next_page_url" @click="fetchCompanies(pagination.current_page + 1)" class="pro-page-btn" aria-label="Page suivante">›</button>
           </div>
         </div>
       </div>
@@ -227,16 +258,15 @@
 
     <!-- Detail / management modal -->
     <Transition name="modal-fade">
-      <div v-if="detail" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-neutral-950/60 backdrop-blur-md" @click.self="closeDetails">
+      <div v-if="detail" role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-neutral-950/60 backdrop-blur-md" @click.self="closeDetails" @keydown.esc.window="detail && closeDetails()">
         <Transition name="modal-pop">
-          <div v-if="detail" class="bg-surface w-full max-w-5xl rounded-[28px] shadow-modal border border-border/60 overflow-hidden flex flex-col max-h-[92vh]">
+          <div v-if="detail" ref="modalRef" tabindex="-1" class="bg-surface w-full max-w-5xl rounded-[28px] shadow-modal border border-border/60 overflow-hidden flex flex-col max-h-[92vh] outline-none">
             <!-- Hero -->
-            <div class="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 text-white shrink-0">
+            <div class="relative overflow-hidden bg-[var(--dash-accent)] text-white shrink-0">
               <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="absolute -top-16 -right-12 h-52 w-52 rounded-full bg-white/15 blur-3xl" />
-                <div class="absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-teal-950/25 blur-3xl" />
-                <div class="absolute inset-0 opacity-[0.12]" style="background-image: radial-gradient(circle at 1px 1px, #fff 1px, transparent 0); background-size: 20px 20px;" />
-              </div>
+                <div class="absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-black/10 blur-3xl" />
+                              </div>
               <div class="relative flex items-start gap-4 p-5 sm:p-6">
                 <span class="flex items-center justify-center w-14 h-14 rounded-[1.25rem] bg-white/20 border border-white/30 backdrop-blur text-2xl font-black shadow-lg shrink-0">{{ (detail.company.name || '?').charAt(0).toUpperCase() }}</span>
                 <div class="min-w-0 flex-1">
@@ -248,28 +278,28 @@
                     <span v-if="detail.plan" class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-neutral-950/25 border border-white/25 backdrop-blur">◆ {{ detail.plan.name }}</span>
                     <span v-if="detail.quotas.over_quota" class="inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-400 text-amber-950 border border-amber-300">{{ $t('adminPages.subscriptions.quotas_exceeded') }}</span>
                   </div>
-                  <p class="mt-1 text-xs font-mono text-emerald-50/80 truncate">{{ detail.company.slug }} · #{{ detail.company.id }}</p>
-                  <p class="text-[13px] text-emerald-50/90 mt-0.5 truncate">{{ detail.company.email || '—' }}</p>
+                  <p class="mt-1 text-xs font-mono text-white/75 truncate">{{ detail.company.slug }} · #{{ detail.company.id }}</p>
+                  <p class="text-[13px] text-white/85 mt-0.5 truncate">{{ detail.company.email || '—' }}</p>
                 </div>
                 <button @click="closeDetails" class="flex items-center justify-center w-9 h-9 rounded-2xl bg-white/15 border border-white/25 backdrop-blur hover:bg-white/30 active:scale-95 transition shrink-0" :title="$t('common.close')">
                   <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
-              <div class="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/15 divide-x divide-white/15 bg-emerald-950/15 backdrop-blur text-center">
+              <div class="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/15 divide-x divide-white/15 bg-black/10 backdrop-blur text-center">
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.users') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.users') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ quotaOf('users')?.used ?? 0 }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('nav.products') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('nav.products') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ quotaOf('products')?.used ?? 0 }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('nav.invoices') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('nav.invoices') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ quotaOf('invoices')?.used ?? 0 }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.frozen') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.frozen') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ detail.quotas.frozen_total }}</p>
                 </div>
               </div>
@@ -278,14 +308,14 @@
             <!-- Body -->
             <div class="p-4 sm:p-6 overflow-y-auto flex-1 bg-surface-secondary/40 space-y-4 custom-scrollbar">
               <!-- Feedback -->
-              <div v-if="notice.message" class="flex items-start gap-2.5 p-3.5 rounded-2xl border text-sm font-semibold" :class="notice.type === 'error' ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400' : 'bg-emerald-500/10 border-emerald-500/25 text-emerald-700 dark:text-emerald-400'">
+              <div v-if="notice.message" class="flex items-start gap-2.5 p-3.5 rounded-2xl border text-sm font-semibold" :class="notice.type === 'error' ? 'bg-rose-500/10 border-rose-500/25 text-rose-700 dark:text-rose-400' : 'bg-[var(--dash-accent)]/10 border-[var(--dash-accent)]/25 text-[var(--dash-accent)]'">
                 <svg class="w-4 h-4 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
                 {{ notice.message }}
               </div>
 
               <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
                 <!-- Subscription state -->
-                <section class="lg:col-span-3 p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm">
+                <section class="lg:col-span-3 p-5 admin-card">
                   <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('adminPages.subscriptions.subscription_state') }}</h4>
                   <p class="text-xs font-medium text-text-tertiary">{{ $t('adminPages.subscriptions.state_description') }}</p>
 
@@ -342,7 +372,7 @@
                 </section>
 
                 <!-- Actions -->
-                <section class="lg:col-span-2 p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm">
+                <section class="lg:col-span-2 p-5 admin-card">
                   <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('common.actions') }}</h4>
                   <p class="text-xs font-medium text-text-tertiary">{{ $t('adminPages.subscriptions.manual_management') }}</p>
 
@@ -350,12 +380,13 @@
                     <!-- Assign -->
                     <div>
                       <label class="block text-[10px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1.5">{{ $t('adminPages.subscriptions.assign_plan') }}</label>
-                      <select v-model="forms.assign.plan_id" class="w-full px-3 py-2 text-sm font-semibold rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition cursor-pointer">
-                        <option value="">{{ $t('adminPages.subscriptions.choose_plan') }}</option>
-                        <option v-for="plan in plans" :key="plan.id" :value="plan.id">{{ plan.name }} — {{ plan.price_xof > 0 ? formatCurrency(plan.price_xof, plan.currency) : $t('adminPages.subscriptions.free') }}</option>
-                      </select>
-                      <input v-model="forms.assign.ends_at" type="date" class="mt-1.5 w-full px-3 py-2 text-sm font-medium rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-emerald-500 transition" :title="$t('adminPages.subscriptions.optional_end_date')" />
-                      <button @click="runAction('assign')" :disabled="actionLoading || !forms.assign.plan_id" class="mt-1.5 w-full px-3 py-2 text-xs font-extrabold text-white bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl shadow-md shadow-emerald-500/20 hover:brightness-110 active:scale-[0.98] disabled:opacity-40 transition">
+                      <BaseSelect
+                        v-model="forms.assign.plan_id"
+                        :options="assignPlanOptions"
+                        size="sm"
+                      />
+                      <input v-model="forms.assign.ends_at" type="date" class="mt-1.5 w-full px-3 py-2 text-sm font-medium rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-[var(--dash-accent)] transition" :title="$t('adminPages.subscriptions.optional_end_date')" />
+                      <button @click="runAction('assign')" :disabled="actionLoading || !forms.assign.plan_id" class="mt-1.5 w-full px-3 py-2 text-xs font-extrabold admin-btn admin-btn-primary !w-full !py-2 text-xs">
                         {{ actionLoading === 'assign' ? $t('adminPages.subscriptions.applying') : $t('adminPages.subscriptions.apply_plan') }}
                       </button>
                     </div>
@@ -364,14 +395,13 @@
                     <div class="pt-3 border-t border-border/70">
                       <label class="block text-[10px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1.5">{{ $t('adminPages.subscriptions.renew') }}</label>
                       <div class="flex gap-1.5">
-                        <select v-model.number="forms.renew.months" class="flex-1 min-w-0 px-3 py-2 text-sm font-semibold rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-emerald-500 transition cursor-pointer">
-                          <option :value="1">{{ $t('adminPages.subscriptions.month_count', { count: 1 }) }}</option>
-                          <option :value="3">{{ $t('adminPages.subscriptions.month_count', { count: 3 }) }}</option>
-                          <option :value="6">{{ $t('adminPages.subscriptions.month_count', { count: 6 }) }}</option>
-                          <option :value="12">{{ $t('adminPages.subscriptions.month_count', { count: 12 }) }}</option>
-                          <option :value="24">{{ $t('adminPages.subscriptions.month_count', { count: 24 }) }}</option>
-                        </select>
-                        <button @click="runAction('renew')" :disabled="actionLoading || !detail.plan || detail.plan.slug === 'free'" class="px-3 py-2 text-xs font-extrabold text-white bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl shadow-md shadow-blue-500/20 hover:brightness-110 active:scale-[0.98] disabled:opacity-40 transition shrink-0">
+                        <BaseSelect
+                          v-model="forms.renew.months"
+                          :options="renewMonthOptions"
+                          size="sm"
+                          class="flex-1 min-w-0"
+                        />
+                        <button @click="runAction('renew')" :disabled="actionLoading || !detail.plan || detail.plan.slug === 'free'" class="px-3 py-2 text-xs font-extrabold admin-btn !text-white !bg-blue-600 hover:!bg-blue-700 !py-2 text-xs shrink-0">
                           {{ actionLoading === 'renew' ? '…' : $t('adminPages.subscriptions.renew') }}
                         </button>
                       </div>
@@ -382,11 +412,11 @@
                     <div class="pt-3 border-t border-border/70">
                       <label class="block text-[10px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1.5">{{ $t('adminPages.subscriptions.trial_period') }}</label>
                       <div class="flex gap-1.5">
-                        <input v-model.number="forms.trial.days" type="number" min="1" max="365" class="w-20 px-2.5 py-2 text-sm font-semibold rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-emerald-500 transition" />
-                        <button @click="runAction('extend')" :disabled="actionLoading || !forms.trial.days" class="flex-1 px-3 py-2 text-xs font-extrabold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/15 border border-emerald-500/25 rounded-xl active:scale-[0.98] disabled:opacity-40 transition">
+                        <input v-model.number="forms.trial.days" type="number" min="1" max="365" class="w-20 px-2.5 py-2 text-sm font-semibold rounded-xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:border-[var(--dash-accent)] transition" />
+                        <button @click="runAction('extend')" :disabled="actionLoading || !forms.trial.days" class="flex-1 px-3 py-2 text-xs font-extrabold admin-btn !text-[var(--dash-accent)] !bg-[var(--dash-accent)]/10 !border-[var(--dash-accent)]/25 hover:!bg-[var(--dash-accent)]/15 !py-2 text-xs">
                           {{ actionLoading === 'extend' ? '…' : $t('adminPages.subscriptions.extend') }}
                         </button>
-                        <button @click="runAction('reset')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold text-amber-700 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/15 border border-amber-500/25 rounded-xl active:scale-[0.98] disabled:opacity-40 transition">
+                        <button @click="runAction('reset')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold admin-btn !text-amber-600 !bg-amber-500/10 !border-amber-500/25 hover:!bg-amber-500/15 !py-2 text-xs">
                           {{ actionLoading === 'reset' ? '…' : $t('adminPages.subscriptions.reset') }}
                         </button>
                       </div>
@@ -395,13 +425,13 @@
 
                     <!-- Suspend / sync -->
                     <div class="pt-3 border-t border-border/70 flex flex-wrap gap-1.5">
-                      <button v-if="detail.company.status !== 'suspended'" @click="runAction('suspend')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold text-rose-600 bg-rose-500/10 hover:bg-rose-500 hover:text-white border border-rose-500/25 rounded-xl active:scale-[0.98] disabled:opacity-40 transition">
+                      <button v-if="detail.company.status !== 'suspended'" @click="runAction('suspend')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold admin-btn admin-btn-danger !flex-1 !py-2 text-xs">
                         {{ actionLoading === 'suspend' ? '…' : $t('adminPages.subscriptions.suspend') }}
                       </button>
-                      <button v-else @click="runAction('reactivate')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold text-emerald-600 bg-emerald-500/10 hover:bg-emerald-500 hover:text-white border border-emerald-500/25 rounded-xl active:scale-[0.98] disabled:opacity-40 transition">
+                      <button v-else @click="runAction('reactivate')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold admin-btn !flex-1 !py-2 text-xs !bg-emerald-500/10 !text-emerald-600 !border !border-emerald-500/20 hover:!bg-emerald-500 hover:!text-white">
                         {{ actionLoading === 'reactivate' ? '…' : $t('adminPages.subscriptions.reactivate') }}
                       </button>
-                      <button @click="runAction('sync')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold text-text-secondary bg-surface-secondary hover:bg-surface-tertiary border border-border rounded-xl active:scale-[0.98] disabled:opacity-40 transition">
+                      <button @click="runAction('sync')" :disabled="actionLoading" class="flex-1 px-3 py-2 text-xs font-extrabold admin-btn admin-btn-secondary !flex-1 !py-2 text-xs">
                         {{ actionLoading === 'sync' ? '…' : $t('adminPages.subscriptions.sync_frozen') }}
                       </button>
                     </div>
@@ -433,7 +463,7 @@
               </section>
 
               <!-- History -->
-              <section class="p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm">
+              <section class="p-5 admin-card">
                 <div class="flex items-center justify-between mb-3">
                   <div>
                     <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('adminPages.subscriptions.history') }}</h4>
@@ -445,10 +475,10 @@
                 <ol v-else class="relative ml-2 space-y-1 max-h-56 overflow-y-auto pr-2 custom-scrollbar">
                   <li v-for="entry in detail.history" :key="entry.id" class="relative ml-5 pl-4 pb-4 border-l-2 border-border/70 last:pb-0">
                     <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full border-[2.5px] border-surface shadow" :class="eventDotClass(entry.event)"></span>
-                    <p class="text-[13px] font-semibold text-text-primary leading-snug">{{ entry.description }}</p>
+                    <p class="text-[13px] font-semibold text-text-primary leading-snug">{{ descriptionLabel(entry) }}</p>
                     <p class="text-[11px] font-medium text-text-tertiary mt-1 flex items-center gap-1.5 flex-wrap">
                       {{ dateTime(entry.created_at) }} · {{ entry.user ? entry.user.name : $t('adminPages.activity.system') }}
-                      <span v-if="entry.event" class="px-2 py-px rounded-full text-[10px] font-extrabold uppercase tracking-wider border bg-surface-secondary border-border text-text-tertiary">{{ entry.event }}</span>
+                      <span v-if="entry.event" class="px-2 py-px rounded-full text-[10px] font-semibold tracking-wide border" :class="eventBadgeClass(entry.event)">{{ eventLabel(entry.event) }}</span>
                     </p>
                   </li>
                 </ol>
@@ -456,7 +486,7 @@
             </div>
 
             <div class="px-4 sm:px-6 py-4 border-t border-border/70 bg-surface/90 backdrop-blur flex justify-end gap-2.5 shrink-0">
-              <button @click="closeDetails" class="px-5 py-2.5 text-sm font-bold text-text-secondary border border-border hover:bg-surface-tertiary rounded-2xl transition active:scale-[0.98]">{{ $t('common.close') }}</button>
+              <button @click="closeDetails" class="admin-btn admin-btn-secondary">{{ $t('common.close') }}</button>
             </div>
           </div>
         </Transition>
@@ -466,28 +496,76 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { withAdminPassword } from '@/utils/adminConfirm'
 import SuperAdminLayout from './SuperAdminLayout.vue'
+import BaseSelect from '../../Components/ui/BaseSelect.vue'
 import { formatPrice, formatDateShort, formatDateTime } from '../../utils/format'
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
+const showToast = inject('showToast', () => {})
+const error = ref('')
+const STORAGE_KEY = 'admin.filters.subscriptions'
 
 const companies = ref([])
 const plans = ref([])
+
+const subscriptionStatusOptions = computed(() => [
+  { value: '', label: t('adminPages.subscriptions.all_subscriptions') },
+  { value: 'trial', label: t('adminPages.companies.trial_in_progress') },
+  { value: 'expiring', label: t('adminPages.subscriptions.expiring_soon') },
+  { value: 'frozen', label: t('adminPages.subscriptions.with_frozen_data') },
+])
+const planFilterOptions = computed(() => [
+  { value: '', label: t('adminPages.subscriptions.all_plans') },
+  ...plans.value.map((plan) => ({ value: plan.id, label: plan.name })),
+])
+const statusFilterOptions = computed(() => [
+  { value: '', label: t('adminPages.subscriptions.all_statuses') },
+  { value: 'active', label: t('adminPages.companies.statuses.active') },
+  { value: 'trial', label: t('adminPages.companies.statuses.trial') },
+  { value: 'suspended', label: t('adminPages.companies.statuses.suspended') },
+  { value: 'disabled', label: t('adminPages.companies.statuses.disabled') },
+])
+const assignPlanOptions = computed(() => [
+  { value: '', label: t('adminPages.subscriptions.choose_plan') },
+  ...plans.value.map((plan) => ({
+    value: plan.id,
+    label: `${plan.name} — ${plan.price_xof > 0 ? formatCurrency(plan.price_xof, plan.currency) : t('adminPages.subscriptions.free')}`,
+  })),
+])
+const renewMonthOptions = computed(() => [1, 3, 6, 12, 24].map((count) => ({
+  value: count,
+  label: t('adminPages.subscriptions.month_count', { count }),
+})))
 const overQuota = ref([])
 const loading = ref(true)
 const pagination = ref(null)
 const detail = ref(null)
+const modalRef = ref(null)
+useModalFocus(detail, modalRef)
 const actionLoading = ref('')
 const notice = reactive({ type: 'success', message: '' })
 const editingPlanId = ref(null)
-const planPriceInput = ref(0)
 const savingPlanId = ref(null)
 const planError = ref('')
+const planForm = reactive({
+  name: '',
+  description: '',
+  price_xof: 0,
+  max_users: 0,
+  max_products: 0,
+  max_invoices: 0,
+  max_warehouses: 0,
+  featuresText: '',
+})
 
 const filters = reactive({ search: '', status: '', plan_id: '', subscription_status: '' })
+try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) Object.assign(filters, JSON.parse(raw)) } catch {}
+watch(filters, () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)) } catch {} }, { deep: true })
 
 const forms = reactive({
   assign: { plan_id: '', ends_at: '' },
@@ -498,6 +576,7 @@ const forms = reactive({
 const STATUS_LABELS = {
   active: 'adminPages.companies.statuses.active',
   trial: 'adminPages.companies.statuses.trial',
+  pending: 'adminPages.companies.statuses.pending',
   suspended: 'adminPages.companies.statuses.suspended',
   disabled: 'adminPages.companies.statuses.disabled',
 }
@@ -514,7 +593,7 @@ function statusLabel(status) {
 
 function statusClass(status) {
   const map = {
-    active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+    active: 'bg-[var(--dash-accent)]/10 text-[var(--dash-accent)] dark:bg-[var(--dash-accent)]/15 dark:text-[var(--dash-accent)]',
     suspended: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300',
     trial: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300',
     disabled: 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400',
@@ -528,7 +607,7 @@ function subscriptionLabel(status) {
 
 function subscriptionClass(status) {
   const map = {
-    active: 'bg-emerald-500/10 text-emerald-600 border border-emerald-500/20',
+    active: 'bg-[var(--dash-accent)]/10 text-[var(--dash-accent)] border border-[var(--dash-accent)]/20',
     suspended: 'bg-rose-500/10 text-rose-600 border border-rose-500/20',
     expired: 'bg-neutral-500/10 text-neutral-500 border border-neutral-500/20',
     canceled: 'bg-neutral-500/10 text-neutral-500 border border-neutral-500/20',
@@ -601,6 +680,57 @@ function eventDotClass(event) {
   return 'bg-gray-400'
 }
 
+function eventBadgeClass(event) {
+  if (event === 'created') return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+  if (event === 'updated') return 'bg-blue-500/10 text-blue-600 border-blue-500/20'
+  if (event === 'deleted') return 'bg-rose-500/10 text-rose-600 border-rose-500/20'
+  if (event?.startsWith('subscription.')) return 'bg-violet-500/10 text-violet-600 border-violet-500/20'
+  return 'bg-surface-tertiary text-text-secondary border-border/60'
+}
+
+function eventLabel(event) {
+  const map = {
+    created: te('adminPages.activity.created') ? t('adminPages.activity.created') : 'Créé',
+    updated: te('adminPages.activity.updated') ? t('adminPages.activity.updated') : 'Modifié',
+    deleted: te('adminPages.activity.deleted') ? t('adminPages.activity.deleted') : 'Supprimé',
+    'subscription.assigned': 'Plan assigné',
+    'subscription.renewed': 'Abonnement renouvelé',
+    'subscription.trial_started': 'Essai démarré',
+    'subscription.trial_extended': 'Essai prolongé',
+    'subscription.trial_reset': 'Essai réinitialisé',
+    'subscription.suspended': 'Abonnement suspendu',
+    'subscription.reactivated': 'Abonnement réactivé',
+    'subscription.expired': 'Abonnement expiré',
+    'subscription.trial_ended': 'Essai terminé',
+  }
+  if (map[event]) return map[event]
+  if (!event) return ''
+  return event.replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+function subjectLabel(subjectType) {
+  const subject = (subjectType || '').split('\\').pop() || ''
+  const labels = {
+    Product: te('nav.products') ? t('nav.products').replace(/s$/, '') : 'Produit',
+    Company: te('admin.companies') ? t('admin.companies').replace(/s$/, '') : 'Entreprise',
+    User: te('admin.users') ? t('admin.users').replace(/s$/, '') : 'Utilisateur',
+    Customer: te('nav.customers') ? t('nav.customers').replace(/s$/, '') : 'Client',
+    Invoice: te('nav.invoices') ? t('nav.invoices').replace(/s$/, '') : 'Facture',
+  }
+  return labels[subject] || subject
+}
+
+function descriptionLabel(entry) {
+  const desc = (entry?.description || '').trim()
+  const event = entry?.event
+  const label = subjectLabel(entry?.subject_type)
+  if (['created', 'updated', 'deleted'].includes(event) && label) {
+    const verbs = { created: 'créé', updated: 'modifié', deleted: 'supprimé' }
+    return `${label} ${verbs[event]}`
+  }
+  return desc
+}
+
 let debounceTimer = null
 function debouncedSearch() {
   clearTimeout(debounceTimer)
@@ -609,6 +739,7 @@ function debouncedSearch() {
 
 async function fetchCompanies(page = 1) {
   loading.value = true
+  error.value = ''
   try {
     const params = { page, per_page: 20, ...filters }
     Object.keys(params).forEach((k) => { if (!params[k]) delete params[k] })
@@ -624,7 +755,7 @@ async function fetchCompanies(page = 1) {
       next_page_url: data.next_page_url ?? data.links?.next ?? null,
     }
   } catch (err) {
-    console.error('Erreur chargement abonnements', err)
+    error.value = err.response?.data?.message || 'Impossible de charger les abonnements.'
   } finally {
     loading.value = false
   }
@@ -641,8 +772,16 @@ async function fetchPlans() {
 
 function startEditingPlan(plan) {
   editingPlanId.value = plan.id
-  planPriceInput.value = plan.price_xof
   planError.value = ''
+  planForm.name = plan.name || ''
+  planForm.description = plan.description || ''
+  planForm.price_xof = Number(plan.price_xof || 0)
+  planForm.max_users = Number(plan.quotas?.max_users ?? 0)
+  planForm.max_products = Number(plan.quotas?.max_products ?? 0)
+  planForm.max_invoices = Number(plan.quotas?.max_invoices ?? 0)
+  planForm.max_warehouses = Number(plan.quotas?.max_warehouses ?? 0)
+  planForm.featuresText = Array.isArray(plan.features) ? plan.features.join('\n') : ''
+  planForm.is_active = !!plan.is_active
 }
 
 function cancelEditingPlan() {
@@ -654,14 +793,43 @@ async function savePlanPrice(plan) {
   savingPlanId.value = plan.id
   planError.value = ''
 
+  const features = planForm.featuresText
+    .split('\n')
+    .map((x) => x.trim())
+    .filter(Boolean)
+
+  const body = {
+    name: planForm.name,
+    description: planForm.description,
+    price_xof: Number(planForm.price_xof),
+    is_active: !!planForm.is_active,
+    quotas: {
+      max_users: Number(planForm.max_users),
+      max_products: Number(planForm.max_products),
+      max_invoices: Number(planForm.max_invoices),
+      max_warehouses: Number(planForm.max_warehouses),
+    },
+    features,
+  }
+
+  const priceChanged = Number(plan.price_xof) !== Number(planForm.price_xof)
+  const deactivated = !!plan.is_active && !planForm.is_active
+  if ((priceChanged || deactivated) && (plan.companies_count || 0) > 0) {
+    const parts = []
+    if (priceChanged) parts.push(`prix: ${formatCurrency(plan.price_xof, plan.currency)} → ${formatCurrency(planForm.price_xof, plan.currency)}`)
+    if (deactivated) parts.push('offre désactivée (masquée de la landing)')
+    const ok = window.confirm(`Cette offre est utilisée par ${plan.companies_count} entreprise(s). Confirmer la modification ?\n\n${parts.join('\n')}`)
+    if (!ok) { savingPlanId.value = null; return }
+  }
+
   try {
-    const { data } = await axios.put(`/admin/subscriptions/plans/${plan.id}`, {
-      price_xof: planPriceInput.value,
-    })
+    const payload = await withAdminPassword(body, 'Mot de passe admin requis pour modifier une offre.')
+    if (!payload) { savingPlanId.value = null; return }
+    const { data } = await axios.put(`/admin/subscriptions/plans/${plan.id}`, payload)
     Object.assign(plan, data.data)
     editingPlanId.value = null
   } catch (err) {
-    console.error('Erreur mise à jour du tarif', err)
+    console.error('Erreur mise à jour du plan', err)
     planError.value = Object.values(err.response?.data?.errors || {}).flat()?.[0]
       || err.response?.data?.message
       || t('adminPages.subscriptions.price_update_error')
@@ -711,6 +879,8 @@ function closeDetails() {
 async function runAction(action) {
   if (!detail.value) return
   const id = detail.value.company.id
+  const passwordPayload = await withAdminPassword({}, 'Mot de passe admin requis pour cette action sensible.')
+  if (!passwordPayload) return
   actionLoading.value = action
   notice.message = ''
 
@@ -720,19 +890,20 @@ async function runAction(action) {
       response = await axios.post(`/admin/subscriptions/${id}/assign`, {
         plan_id: forms.assign.plan_id,
         ends_at: forms.assign.ends_at || null,
+        ...passwordPayload,
       })
     } else if (action === 'renew') {
-      response = await axios.post(`/admin/subscriptions/${id}/renew`, { months: forms.renew.months })
+      response = await axios.post(`/admin/subscriptions/${id}/renew`, { months: forms.renew.months, ...passwordPayload })
     } else if (action === 'extend') {
-      response = await axios.post(`/admin/subscriptions/${id}/trial/extend`, { days: forms.trial.days })
+      response = await axios.post(`/admin/subscriptions/${id}/trial/extend`, { days: forms.trial.days, ...passwordPayload })
     } else if (action === 'reset') {
-      response = await axios.post(`/admin/subscriptions/${id}/trial/reset`, { days: forms.trial.days })
+      response = await axios.post(`/admin/subscriptions/${id}/trial/reset`, { days: forms.trial.days, ...passwordPayload })
     } else if (action === 'suspend') {
-      response = await axios.post(`/admin/subscriptions/${id}/suspend`)
+      response = await axios.post(`/admin/subscriptions/${id}/suspend`, passwordPayload)
     } else if (action === 'reactivate') {
-      response = await axios.post(`/admin/subscriptions/${id}/reactivate`)
+      response = await axios.post(`/admin/subscriptions/${id}/reactivate`, passwordPayload)
     } else if (action === 'sync') {
-      response = await axios.post(`/admin/subscriptions/${id}/sync-freeze`)
+      response = await axios.post(`/admin/subscriptions/${id}/sync-freeze`, passwordPayload)
     }
 
     notice.type = 'success'
@@ -751,8 +922,10 @@ async function runAction(action) {
 
 async function quickSuspend(company) {
   if (!confirm(t('adminPages.subscriptions.confirm_suspend', { name: company.name }))) return
+  const payload = await withAdminPassword({}, "Mot de passe admin requis pour suspendre l'abonnement.")
+  if (!payload) return
   try {
-    await axios.post(`/admin/subscriptions/${company.id}/suspend`)
+    await axios.post(`/admin/subscriptions/${company.id}/suspend`, payload)
     await refreshAll()
   } catch (err) {
     console.error('Erreur suspension', err)
@@ -760,8 +933,10 @@ async function quickSuspend(company) {
 }
 
 async function quickReactivate(company) {
+  const payload = await withAdminPassword({}, "Mot de passe admin requis pour réactiver l'abonnement.")
+  if (!payload) return
   try {
-    await axios.post(`/admin/subscriptions/${company.id}/reactivate`)
+    await axios.post(`/admin/subscriptions/${company.id}/reactivate`, payload)
     await refreshAll()
   } catch (err) {
     console.error('Erreur réactivation', err)
@@ -782,5 +957,5 @@ onMounted(async () => {
 .modal-pop-leave-to { opacity: 0; transform: scale(0.97) translateY(8px); }
 .custom-scrollbar::-webkit-scrollbar { width: 5px; }
 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgb(16 185 129 / 0.3); border-radius: 99px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--dash-accent) 30%, transparent); border-radius: 99px; }
 </style>

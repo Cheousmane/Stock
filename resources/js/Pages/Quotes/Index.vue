@@ -140,6 +140,7 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { toastApiError } from '../../utils/api';
 import { usePermissions } from '../../composables/usePermissions';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 
 const { can } = usePermissions();
 import { useI18n } from 'vue-i18n';
@@ -175,6 +176,15 @@ const sortOrder = ref('asc');
 const selectedIds = ref([]);
 const deleteTarget = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('quotes.index', {
+  search, statusFilter, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const statusMap = {
   draft: { variant: 'default', label: 'status.draft' },
@@ -221,6 +231,7 @@ function resetFilters() {
 }
 
 watch([search, statusFilter, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => fetchQuotes(), 300);
 });

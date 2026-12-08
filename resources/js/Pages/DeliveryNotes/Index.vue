@@ -135,6 +135,7 @@ import { useRouter } from 'vue-router';
 import axios from 'axios';
 import { toastApiError } from '../../utils/api';
 import { usePermissions } from '../../composables/usePermissions';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 
 const { can } = usePermissions();
 import { useI18n } from 'vue-i18n';
@@ -170,6 +171,15 @@ const sortOrder = ref('desc');
 const selectedIds = ref([]);
 const deleteTarget = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('deliverynotes.index', {
+  search, perPage, statusFilter, sortBy, sortOrder,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const statusMap = {
   pending: { variant: 'default', label: 'status.pending' },
@@ -203,6 +213,7 @@ function resetFilters() {
 }
 
 watch([search, perPage, statusFilter, sortBy, sortOrder], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchNotes, 300);
 });

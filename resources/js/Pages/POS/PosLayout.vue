@@ -4,7 +4,7 @@
     <header data-tour="page-header" class="relative bg-surface/85 backdrop-blur-xl border-b border-border/70 shrink-0 z-30">
       <div class="absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-500" />
       <div class="flex items-center gap-3 px-4 h-16 max-w-[1600px] mx-auto w-full">
-        <router-link to="/dashboard" class="flex items-center justify-center w-10 h-10 rounded-2xl border border-border bg-surface text-text-secondary hover:text-emerald-600 hover:border-emerald-400/50 shadow-sm active:scale-95 transition" :title="$t('common.back_to_dashboard')">
+        <router-link to="/dashboard" class="flex items-center justify-center w-10 h-10 rounded-2xl border border-border bg-surface text-text-secondary hover:text-[var(--dash-accent)] hover:border-[var(--dash-accent)]/40 shadow-sm active:scale-95 transition" :title="$t('common.back_to_dashboard')">
           <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12l7.5-7.5M3 12h18" /></svg>
         </router-link>
         <AppLogo :size="38" />
@@ -30,7 +30,7 @@
             {{ clock }}
           </span>
           <ThemeToggle />
-          <router-link to="/pos/sessions" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-surface text-[13px] font-extrabold text-text-secondary hover:text-text-primary hover:border-emerald-400/50 shadow-sm active:scale-95 transition">
+          <router-link to="/pos/sessions" class="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-border bg-surface text-[13px] font-extrabold text-text-secondary hover:text-text-primary hover:border-[var(--dash-accent)]/40 shadow-sm active:scale-95 transition">
             {{ $t('page.pos_sessions.title') }}
           </router-link>
         </div>

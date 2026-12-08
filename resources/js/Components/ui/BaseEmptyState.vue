@@ -15,6 +15,6 @@ import { InboxArrowDownIcon } from '@heroicons/vue/24/outline'
 defineProps({
   title: { type: String, default: '' },
   description: { type: String, default: '' },
-  icon: { type: Object, default: InboxArrowDownIcon },
+  icon: { type: [Object, Function], default: InboxArrowDownIcon },
 })
 </script>

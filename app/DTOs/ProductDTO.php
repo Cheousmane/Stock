@@ -19,6 +19,7 @@ final readonly class ProductDTO
         public ?bool $isActive = null,
         public ?string $barcode = null,
         public ?int $categoryId = null,
+        public ?int $unitId = null,
     ) {}
 
     public static function fromArray(array $data): self
@@ -38,6 +39,7 @@ final readonly class ProductDTO
             isActive: isset($data['is_active']) ? (bool) $data['is_active'] : null,
             barcode: $data['barcode'] ?? null,
             categoryId: isset($data['category_id']) ? (int) $data['category_id'] : null,
+            unitId: isset($data['unit_id']) ? (int) $data['unit_id'] : null,
         );
     }
 }

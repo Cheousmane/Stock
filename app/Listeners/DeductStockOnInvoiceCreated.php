@@ -48,9 +48,9 @@ final class DeductStockOnInvoiceCreated
                 'unit_cost' => null,
                 'total_cost' => null,
                 'reason' => 'Vente facture ' . $invoice->number,
-                'reference_type' => 'invoice',
+                'reference_type' => \App\Models\Invoice::class,
                 'reference_id' => $invoice->id,
-                'created_by' => null,
+                'created_by' => $invoice->created_by ?? auth()->id(),
             ]);
 
             $product->decrement('quantity', $quantity);

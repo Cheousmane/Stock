@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Spatie\Permission\PermissionRegistrar;
 
 /**
  * Class UserResource
- * @mixin \App\Models\User
+ *
+ * @mixin User
  */
 class UserResource extends JsonResource
 {
@@ -37,6 +39,8 @@ class UserResource extends JsonResource
             'permissions' => $this->getAllPermissions()->pluck('name'),
             'is_super_admin' => $this->is_super_admin ?? false,
             'is_active' => $this->is_active ?? true,
+            // Indique si le TOTP est configuré pour ce compte (super-admin).
+            'has_totp' => ! empty($this->two_factor_secret) && ! empty($this->two_factor_confirmed_at),
             'company' => $this->when($this->relationLoaded('company'), fn () => [
                 'uuid' => $this->company->uuid,
                 'name' => $this->company->name,

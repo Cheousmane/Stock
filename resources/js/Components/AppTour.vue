@@ -372,7 +372,7 @@ defineExpose({ start, stop, isOpen })
   position: fixed;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 35%, rgb(16 185 129 / 0.12), transparent 45%),
+    transparent,
     rgb(2 6 23 / 0.74);
 }
 
@@ -418,7 +418,7 @@ defineExpose({ start, stop, isOpen })
   position: absolute;
   inset: 0 0 auto;
   height: 3px;
-  background: linear-gradient(90deg, #10b981, #2dd4bf, #34d399);
+  background: var(--dash-accent, #4A6FD4);
 }
 
 .tour-step-chip {
@@ -470,7 +470,7 @@ defineExpose({ start, stop, isOpen })
 .tour-progress-bar {
   height: 100%;
   border-radius: 9999px;
-  background: linear-gradient(90deg, #10b981, #2dd4bf);
+  background: var(--dash-accent, #4A6FD4);
   transition: width 300ms ease;
 }
 
@@ -530,7 +530,7 @@ defineExpose({ start, stop, isOpen })
 
 .tour-primary-button {
   color: #fff;
-  background: linear-gradient(135deg, #10b981, #0d9488);
+  background: var(--dash-accent, #4A6FD4);
   box-shadow: 0 8px 22px rgb(16 185 129 / 0.28);
 }
 

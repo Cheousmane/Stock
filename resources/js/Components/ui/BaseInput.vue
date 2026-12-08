@@ -15,14 +15,16 @@
         :placeholder="placeholder"
         :disabled="disabled"
         :list="list ? `${inputId}-list` : undefined"
+        :aria-invalid="error ? 'true' : undefined"
+        :aria-describedby="error ? `${inputId}-error` : hint ? `${inputId}-hint` : undefined"
         @input="$emit('update:modelValue', $event.target.value)"
         @blur="$emit('blur', $event)"
         v-bind="$attrs"
         :class="[
-          'block w-full bg-surface border rounded-xl text-sm font-medium text-text-primary placeholder:text-text-tertiary placeholder:font-normal focus:outline-none transition-all duration-200 shadow-2xs hover:border-text-tertiary/60',
+          'block w-full bg-surface border rounded-xl text-sm font-medium text-text-primary placeholder:text-text-tertiary placeholder:font-normal focus:outline-none transition-[border-color,box-shadow,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] shadow-2xs hover:border-text-tertiary/60',
           sizeClasses[size],
           { 'pl-10': $slots.prefix, 'pr-10': $slots.suffix || clearable },
-          error ? 'border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/15' : 'border-border/80 focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/15',
+          error ? 'border-red-400 focus:border-red-500 focus:ring-4 focus:ring-red-500/15' : 'border-border/80 focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-[var(--dash-accent)]/15',
           { 'opacity-50 bg-surface-tertiary cursor-not-allowed': disabled },
         ]"
       />
@@ -43,8 +45,8 @@
         </svg>
       </button>
     </div>
-    <p v-if="error" class="text-xs text-red-500">{{ error }}</p>
-    <p v-else-if="hint" class="text-xs text-text-tertiary">{{ hint }}</p>
+    <p v-if="error" :id="`${inputId}-error`" class="text-xs font-medium text-red-500">{{ error }}</p>
+    <p v-else-if="hint" :id="`${inputId}-hint`" class="text-xs font-medium text-text-tertiary">{{ hint }}</p>
   </div>
 </template>
 

@@ -13,6 +13,15 @@ class InvoiceItemResource extends JsonResource
         return [
             'id' => $this->id,
             'product_id' => $this->product_id,
+            'product' => $this->whenLoaded('product', fn () => [
+                'id' => $this->product->id,
+                'name' => $this->product->name,
+                'sku' => $this->product->sku,
+                'unit' => $this->product->relationLoaded('unit') && $this->product->unit ? [
+                    'name' => $this->product->unit->name,
+                    'symbol' => $this->product->unit->symbol,
+                ] : null,
+            ]),
             'description' => $this->description,
             'quantity' => $this->quantity,
             'unit_price_xof' => $this->unit_price_xof,

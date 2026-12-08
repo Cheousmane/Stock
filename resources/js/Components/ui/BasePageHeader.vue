@@ -1,11 +1,14 @@
 <template>
-  <div data-tour="page-header" class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 pb-1">
+  <div data-tour="page-header" class="flex flex-col gap-4 pb-1 xl:flex-row xl:items-end xl:justify-between">
     <div class="min-w-0">
       <p v-if="eyebrow" class="pro-eyebrow">{{ eyebrow }}</p>
-      <h1 class="pro-title">{{ title }}</h1>
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+        <h1 class="pro-title min-w-0">{{ title }}</h1>
+        <slot name="badge" />
+      </div>
       <p v-if="subtitle" class="pro-subtitle">{{ subtitle }}</p>
     </div>
-    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2.5 shrink-0">
+    <div v-if="$slots.actions" class="flex flex-wrap items-center gap-2.5 xl:justify-end">
       <slot name="actions" />
     </div>
   </div>

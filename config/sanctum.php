@@ -52,6 +52,9 @@ return [
 
     'expiration' => env('SANCTUM_TOKEN_EXPIRATION', 1440),
 
+    // Durée de vie courte pour les tokens super-admin (en minutes).
+    'admin_expiration' => env('SANCTUM_ADMIN_TOKEN_EXPIRATION', 120),
+
     /*
     |--------------------------------------------------------------------------
     | Token Prefix

@@ -20,7 +20,7 @@ class WebhookEndpointRequest extends FormRequest
 
         return [
             'name' => 'required|string|max:255',
-            'url' => ['required', 'url', 'max:500', $this->denyPrivateIp()],
+            'url' => ['required', 'url', 'max:500', 'regex:/^https:\/\//i', $this->denyPrivateIp()],
             'secret' => 'nullable|string|max:255',
             'events' => 'required|array|min:1',
             'events.*' => ['required', 'string', Rule::in($this->availableEvents())],
@@ -49,7 +49,7 @@ class WebhookEndpointRequest extends FormRequest
     {
         return function (string $attribute, mixed $value, callable $fail): void {
             $host = parse_url($value, PHP_URL_HOST);
-            if (!$host) {
+            if (! $host) {
                 return;
             }
 

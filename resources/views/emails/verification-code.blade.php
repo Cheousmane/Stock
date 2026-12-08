@@ -29,10 +29,10 @@
             <table class="brand-table" cellpadding="0" cellspacing="0">
                 <tr>
                     <td class="brand-logo">
-                        <img src="{{ $message->embed(public_path('images/logo-mail.png')) }}" width="44" height="44" alt="SIDIBE CORPORATE">
+                        <img src="{{ $message->embed(public_path('images/logo-mail.png')) }}" width="44" height="44" alt="Gestio">
                     </td>
                     <td>
-                        <div class="brand-name">SIDIBE CORPORATE</div>
+                        <div class="brand-name">Gestio</div>
                         <div class="brand-sub">Facturation &amp; Stock</div>
                     </td>
                 </tr>
@@ -56,7 +56,7 @@
                     <td style="vertical-align:middle;width:30px;">
                         <img src="{{ $message->embed(public_path('images/logo-mail.png')) }}" width="24" height="24" alt="" style="border-radius:6px;display:block;">
                     </td>
-                    <td style="vertical-align:middle;">SIDIBE CORPORATE — Facturation &amp; Stock · © {{ date('Y') }}</td>
+                    <td style="vertical-align:middle;">Gestio — Facturation &amp; Stock · © {{ date('Y') }}</td>
                 </tr>
             </table>
         </div>

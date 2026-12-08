@@ -39,19 +39,36 @@ class CreditNoteController extends Controller
         return response()->json($available);
     }
 
+    public function summary(Request $request): JsonResponse
+    {
+        $this->authorize('viewAny', CreditNote::class);
+        $monthStart = now()->startOfMonth()->toDateString();
+        $monthEnd = now()->endOfMonth()->toDateString();
+        $base = CreditNote::query()->where('status', '!=', 'draft');
+        $monthTotal = (int) (clone $base)->whereDate('issue_date', '>=', $monthStart)->whereDate('issue_date', '<=', $monthEnd)->sum('total_xof');
+        $refunded = (int) (clone $base)->where('status', 'refunded')->sum('total_xof');
+        $outstanding = (int) (clone $base)->where('status', 'validated')->sum('total_xof');
+        return response()->json(['month_total_xof' => $monthTotal, 'refunded_xof' => $refunded, 'outstanding_xof' => $outstanding]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', CreditNote::class);
-        $creditNotes = CreditNote::with(['customer', 'invoice'])
-            ->latest()
+        $creditNotes = CreditNote::with(['customer:id,name,company_id', 'invoice:id,number,company_id,customer_id'])
+            ->latest('issue_date')
+            ->latest('id')
             ->when($search = $request->input('search'), function ($query) use ($search) {
                 $query->where(function ($q) use ($search) {
-                    $q->where('number', 'like', "%{$search}%");
+                    $q->where('number', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%")
+                        ->orWhereHas('customer', fn ($cq) => $cq->where('name', 'like', "%{$search}%"))
+                        ->orWhereHas('invoice', fn ($iq) => $iq->where('number', 'like', "%{$search}%"));
                 });
             })
-            ->when($status = $request->input('status'), function ($query) use ($status) {
-                $query->where('status', $status);
-            })
+            ->when($status = $request->input('status'), fn ($q) => $q->where('status', $status))
+            ->when($request->integer('customer_id'), fn ($q, $id) => $q->where('customer_id', $id))
+            ->when($request->input('date_from'), fn ($q, $d) => $q->whereDate('issue_date', '>=', $d))
+            ->when($request->input('date_to'), fn ($q, $d) => $q->whereDate('issue_date', '<=', $d))
             ->paginate(min($request->integer('per_page', 15), 100));
 
         return CreditNoteResource::collection($creditNotes)->response();

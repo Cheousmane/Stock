@@ -3,21 +3,18 @@
     <button
       ref="buttonRef"
       type="button"
-      @click="open = !open"
+      @click="onButtonClick"
       :class="buttonClasses"
-      :title="label"
-      :aria-label="label"
-      aria-haspopup="menu"
-      :aria-expanded="open"
+      :title="simple ? simpleLabel : label"
+      :aria-label="simple ? simpleLabel : label"
+      :aria-haspopup="simple ? undefined : 'menu'"
+      :aria-expanded="simple ? undefined : open"
     >
       <component :is="currentIcon" class="w-5 h-5" />
     </button>
 
     <Transition name="dropdown-in">
-      <div v-if="open" :class="menuClasses" role="menu">
-        <p class="px-3 pt-2 pb-1.5 text-[10px] font-extrabold uppercase tracking-[0.14em] text-text-tertiary">
-          {{ $t('component.theme.label') }}
-        </p>
+      <div v-if="open && !simple" :class="menuClasses" role="menu">
         <button
           v-for="opt in options"
           :key="opt.value"
@@ -26,15 +23,15 @@
           :aria-checked="current === opt.value"
           @click="select(opt.value)"
           :class="[
-            'flex items-center gap-2.5 w-full px-3 py-2.5 text-[13px] font-semibold text-left rounded-xl transition-colors',
+            'flex items-center gap-2.5 w-full px-2.5 py-2 text-[13px] text-left rounded-lg transition-colors',
             current === opt.value
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+              ? 'bg-surface-tertiary text-text-primary font-medium'
               : 'text-text-secondary hover:bg-surface-tertiary hover:text-text-primary'
           ]"
         >
           <component :is="opt.icon" class="w-4 h-4 shrink-0" />
           <span class="flex-1">{{ $t(opt.label) }}</span>
-          <CheckIcon v-if="current === opt.value" class="w-4 h-4 shrink-0" />
+          <CheckIcon v-if="current === opt.value" class="w-4 h-4 shrink-0 text-text-tertiary" />
         </button>
       </div>
     </Transition>
@@ -55,10 +52,11 @@ import { useTheme } from '../composables/useTheme';
 const props = defineProps({
   buttonClass: { type: String, default: '' },
   menuClass: { type: String, default: '' },
+  simple: { type: Boolean, default: false },
 });
 
 const { t } = useI18n();
-const { current, setTheme } = useTheme();
+const { current, isDark, setTheme } = useTheme();
 
 const root = ref(null);
 const buttonRef = ref(null);
@@ -81,17 +79,26 @@ const label = computed(() => {
   return t(`component.theme.${current.value}`);
 });
 
+const simpleLabel = computed(() => isDark.value ? t('component.theme.light') : t('component.theme.dark'));
+
+function onButtonClick() {
+  if (props.simple) {
+    setTheme(isDark.value ? 'light' : 'dark');
+    return;
+  }
+  open.value = !open.value;
+}
+
 const buttonClasses = computed(() => props.buttonClass || [
-  'flex items-center justify-center w-9 h-9 rounded-xl',
+  'flex items-center justify-center w-9 h-9 rounded-lg',
   'text-text-secondary hover:text-text-primary',
-  'bg-transparent hover:bg-surface-tertiary border border-transparent hover:border-border',
-  'active:scale-95 transition-all',
+  'hover:bg-surface-tertiary transition-colors',
 ].join(' '));
 
 const menuClasses = computed(() => props.menuClass || [
-  'absolute right-0 z-50 mt-2 w-44 p-1.5',
-  'bg-surface border border-border/70 rounded-2xl',
-  'shadow-xl shadow-neutral-950/[0.08]',
+  'absolute right-0 z-50 mt-2 w-44 p-1',
+  'bg-surface border border-border/70 rounded-xl',
+  'shadow-lg shadow-neutral-950/[0.04]',
 ].join(' '));
 
 function select(value) {

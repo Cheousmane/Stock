@@ -1,107 +1,134 @@
 <template>
-  <div class="relative min-h-[240px] w-full">
-    <canvas ref="chartRef"></canvas>
-    <div v-if="!data?.length" class="absolute inset-0 flex items-center justify-center">
-      <p class="text-sm text-text-tertiary font-medium">{{ $t('common.no_data') }}</p>
+  <div class="relative w-full" :class="hasData ? 'min-h-[240px]' : 'min-h-[140px]'">
+    <canvas v-show="hasData" ref="chartRef"></canvas>
+    <div v-if="!hasData" class="absolute inset-0 flex items-center justify-center rounded-xl bg-surface-secondary/30 border border-dashed border-border/60">
+      <p class="text-sm text-text-tertiary">{{ $t('common.no_data') }}</p>
     </div>
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, watch, nextTick } from 'vue';
-import { useI18n } from 'vue-i18n';
-import { useTheme } from '../composables/useTheme';
-import { Chart, registerables } from 'chart.js';
-Chart.register(...registerables);
+import { ref, computed, onMounted, watch, nextTick } from 'vue'
+import { useI18n } from 'vue-i18n'
+import { useTheme } from '../composables/useTheme'
+import { Chart, registerables } from 'chart.js'
+Chart.register(...registerables)
 
-const { t: $t } = useI18n();
-const { isDark } = useTheme();
-const props = defineProps({ data: Array });
-const chartRef = ref(null);
-let chart = null;
+const { t: $t } = useI18n()
+const { isDark } = useTheme()
+const props = defineProps({
+  data: { type: Array, default: () => [] },        // legacy: [{ month, revenue }]
+  chart: { type: Array, default: null },           // [{ month, sales, purchases }]
+})
+const chartRef = ref(null)
+let chart = null
+
+const hasData = computed(() => (props.chart?.length || props.data?.length) > 0)
 
 function formatXOF(v) {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(v);
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(v)
 }
 
 function renderChart() {
-  if (!chartRef.value || !props.data?.length) return;
-  if (chart) chart.destroy();
-  const ctx = chartRef.value.getContext('2d');
-  const dark = isDark.value;
+  if (!chartRef.value || !hasData.value) return
+  if (chart) { chart.destroy(); chart = null }
+  const ctx = chartRef.value.getContext('2d')
+  const dark = isDark.value
+  const useTwo = Array.isArray(props.chart) && props.chart.length > 0
+  const labels = useTwo ? props.chart.map(d => d.month) : props.data.map(d => d.month)
+
+  const datasets = useTwo ? [
+    {
+      label: 'Ventes',
+      data: props.chart.map(d => d.sales),
+      borderColor: '#4A6FD4',
+      backgroundColor: (ctx2) => {
+        const g = ctx2.chart.ctx.createLinearGradient(0, 0, 0, ctx2.chart.height || 220)
+        g.addColorStop(0, 'rgba(74,111,212,0.3)')
+        g.addColorStop(1, 'rgba(74,111,212,0)')
+        return g
+      },
+      fill: true,
+      tension: 0.42,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      pointBackgroundColor: dark ? '#141414' : '#fff',
+      pointBorderColor: '#4A6FD4',
+      pointBorderWidth: 2,
+      borderWidth: 2.5,
+    },
+    {
+      label: 'Achats/Dépenses',
+      data: props.chart.map(d => d.purchases),
+      borderColor: '#F4A9B8',
+      backgroundColor: (ctx2) => {
+        const g = ctx2.chart.ctx.createLinearGradient(0, 0, 0, ctx2.chart.height || 220)
+        g.addColorStop(0, 'rgba(244,169,184,0.35)')
+        g.addColorStop(1, 'rgba(244,169,184,0)')
+        return g
+      },
+      fill: true,
+      tension: 0.42,
+      pointRadius: 3,
+      pointHoverRadius: 6,
+      pointBackgroundColor: dark ? '#141414' : '#fff',
+      pointBorderColor: '#F4A9B8',
+      pointBorderWidth: 2,
+      borderWidth: 2,
+      borderDash: [5, 4],
+    },
+  ] : [{
+    label: $t('component.revenue_chart.title'),
+    data: props.data.map(d => d.revenue),
+    borderColor: '#10b981',
+    backgroundColor: (ctx2) => {
+      const g = ctx2.chart.ctx.createLinearGradient(0, 0, 0, ctx2.chart.height || 220)
+      g.addColorStop(0, dark ? 'rgba(16,185,129,0.35)' : 'rgba(16,185,129,0.18)')
+      g.addColorStop(1, 'rgba(16,185,129,0)')
+      return g
+    },
+    fill: true,
+    tension: 0.42,
+    pointRadius: 4,
+    pointHoverRadius: 7,
+    pointBackgroundColor: dark ? '#141414' : '#fff',
+    pointBorderColor: '#10b981',
+    pointBorderWidth: 2.5,
+    borderWidth: 2.5,
+  }]
 
   chart = new Chart(ctx, {
     type: 'line',
-    data: {
-      labels: props.data.map(d => d.month),
-      datasets: [{
-        label: $t('component.revenue_chart.title'),
-        data: props.data.map(d => d.revenue),
-        borderColor: '#10b981',
-        backgroundColor: (ctx) => {
-          const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, ctx.chart.height || 220);
-          g.addColorStop(0, dark ? 'rgba(16, 185, 129, 0.35)' : 'rgba(16, 185, 129, 0.18)');
-          g.addColorStop(0.7, dark ? 'rgba(16, 185, 129, 0.08)' : 'rgba(16, 185, 129, 0.03)');
-          g.addColorStop(1, 'rgba(16, 185, 129, 0)');
-          return g;
-        },
-        fill: true,
-        tension: 0.42,
-        pointRadius: 4,
-        pointHoverRadius: 7,
-        pointBackgroundColor: dark ? '#141414' : '#ffffff',
-        pointBorderColor: '#10b981',
-        pointBorderWidth: 2.5,
-        pointHoverBackgroundColor: '#10b981',
-        pointHoverBorderColor: '#ffffff',
-        borderWidth: 2.5,
-      }],
-    },
+    data: { labels, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: true,
       aspectRatio: 2.2,
-      // Évite les erreurs « ResizeObserver loop » pendant l'animation du sidebar.
       resizeDelay: 100,
       interaction: { intersect: false, mode: 'index' },
       plugins: {
-        legend: { display: false },
+        legend: { display: useTwo, labels: { color: dark ? '#94a3b8' : '#64748b', boxWidth: 12, usePointStyle: true } },
         tooltip: {
-          backgroundColor: dark ? '#1e1e1e' : '#ffffff',
+          backgroundColor: dark ? '#1e1e1e' : '#fff',
           titleColor: dark ? '#f0f0f0' : '#171717',
-          bodyColor: dark ? '#10b981' : '#059669',
-          bodyFont: { weight: 'bold', size: 13 },
+          bodyColor: dark ? '#e2e8f0' : '#334155',
           borderColor: dark ? '#2a2a2a' : '#e5e5e5',
           borderWidth: 1,
           padding: 12,
           cornerRadius: 12,
-          displayColors: false,
-          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.1)',
-          callbacks: {
-            label: (ctx) => formatXOF(ctx.parsed.y),
-          },
+          callbacks: { label: (ctx2) => `${ctx2.dataset.label}: ${formatXOF(ctx2.parsed.y)}` },
         },
       },
       scales: {
-        x: {
-          grid: { display: false },
-          ticks: { color: dark ? '#6b7280' : '#9ca3af', font: { size: 11, family: 'Inter' } },
-        },
-        y: {
-          beginAtZero: true,
-          grid: { color: dark ? 'rgba(255, 255, 255, 0.04)' : 'rgba(0, 0, 0, 0.04)' },
-          ticks: { color: dark ? '#6b7280' : '#9ca3af', font: { size: 11, family: 'Inter' }, callback: (v) => formatXOF(v) },
-        },
+        x: { grid: { display: false }, ticks: { color: dark ? '#6b7280' : '#9ca3af', font: { size: 11 } } },
+        y: { beginAtZero: true, grid: { color: dark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)' }, ticks: { color: dark ? '#6b7280' : '#9ca3af', font: { size: 11 }, callback: (v) => formatXOF(v) } },
       },
-      animation: {
-        duration: 900,
-        easing: 'easeOutQuart',
-      },
+      animation: { duration: 900, easing: 'easeOutQuart' },
     },
-  });
+  })
 }
 
-onMounted(() => { nextTick(renderChart); });
-watch(() => props.data, () => { nextTick(renderChart); });
-watch(isDark, () => { nextTick(renderChart); });
+onMounted(() => { nextTick(renderChart) })
+watch([() => props.data, () => props.chart], () => { nextTick(renderChart) }, { deep: true })
+watch(isDark, () => { nextTick(renderChart) })
 </script>

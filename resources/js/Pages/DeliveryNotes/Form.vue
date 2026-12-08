@@ -32,11 +32,12 @@
             </div>
             <div v-for="(line, index) in form.items" :key="index" class="p-3 rounded-2xl bg-surface-secondary/40 border border-border/60">
               <div class="grid grid-cols-1 md:grid-cols-[minmax(0,1.6fr)_minmax(0,2fr)_5.5rem_auto] gap-2.5 md:items-center">
-                <select v-model="line.product_id" @change="selectProduct(index)" :aria-label="$t('page.stock.product')" class="pro-form-control font-semibold">
-                  <option :value="null">{{ $t('form.select') }}</option>
-                  <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-                  <option value="other">{{ $t('common.other') }}</option>
-                </select>
+                <BaseSelect
+                  v-model="line.product_id"
+                  :options="productLineOptions"
+                  :aria-label="$t('page.stock.product')"
+                  @change="selectProduct(index)"
+                />
                 <input v-if="line.product_id === 'other'" v-model="line.custom_name" type="text" :placeholder="$t('form.name')" :aria-label="$t('form.name')" class="pro-form-control" />
                 <input v-else v-model="line.description" :placeholder="$t('form.description')" :aria-label="$t('form.description')" class="pro-form-control" />
                 <input v-model.number="line.quantity" type="number" min="1" :placeholder="$t('form.quantity')" :aria-label="$t('form.quantity')" class="pro-form-control text-right font-mono font-semibold" />
@@ -85,6 +86,11 @@ const route = useRoute();
 const submitting = ref(false);
 const customers = ref([]);
 const products = ref([]);
+const productLineOptions = computed(() => [
+  { value: null, label: t('form.select') },
+  ...products.value.map((p) => ({ value: p.id, label: p.name })),
+  { value: 'other', label: t('common.other') },
+]);
 const invoices = ref([]);
 const errors = reactive({});
 const open = ref(true);

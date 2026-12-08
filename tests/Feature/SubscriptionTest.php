@@ -39,7 +39,7 @@ describe('Subscription API', function () {
 
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         return [$company, $user, $token];
@@ -52,7 +52,7 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => 'acme',
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ])->getJson('/api/v1/subscriptions/plans');
 
         $response->assertStatus(Response::HTTP_OK);
@@ -63,7 +63,7 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => 'acme',
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ])->getJson('/api/v1/subscriptions/current');
 
         $response->assertStatus(Response::HTTP_OK);
@@ -101,7 +101,7 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => $adminCompany->slug,
-            'Authorization' => 'Bearer ' . $adminToken,
+            'Authorization' => 'Bearer '.$adminToken,
         ])->getJson('/api/v1/admin/subscriptions/over-quota');
 
         $response->assertStatus(Response::HTTP_OK);
@@ -122,9 +122,10 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => $adminCompany->slug,
-            'Authorization' => 'Bearer ' . $adminToken,
+            'Authorization' => 'Bearer '.$adminToken,
         ])->putJson("/api/v1/admin/subscriptions/plans/{$plan->id}", [
             'price_xof' => 25000,
+            'current_password' => 'password',
         ]);
 
         $response->assertOk()
@@ -138,9 +139,10 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => $adminCompany->slug,
-            'Authorization' => 'Bearer ' . $adminToken,
+            'Authorization' => 'Bearer '.$adminToken,
         ])->putJson("/api/v1/admin/subscriptions/plans/{$plan->id}", [
             'price_xof' => -1,
+            'current_password' => 'password',
         ]);
 
         $response->assertUnprocessable()
@@ -154,7 +156,7 @@ describe('Subscription API', function () {
 
         $response = $this->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ])->putJson("/api/v1/admin/subscriptions/plans/{$plan->id}", [
             'price_xof' => 25000,
         ]);

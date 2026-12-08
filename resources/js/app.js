@@ -2,6 +2,12 @@ import { createApp } from 'vue';
 import App from './App.vue';
 import axios from 'axios';
 import './bootstrap';
+import BaseSelect from './Components/ui/BaseSelect.vue';
+// Polices Poppins (design system refonte dashboard)
+import '@fontsource/poppins/400.css';
+import '@fontsource/poppins/500.css';
+import '@fontsource/poppins/600.css';
+import '@fontsource/poppins/700.css';
 import router from './router';
 import i18n, { initI18n } from './i18n';
 import { applyTheme } from './composables/useTheme';
@@ -46,6 +52,7 @@ axios.interceptors.response.use(
 applyTheme();
 
 const app = createApp(App);
+app.component('BaseSelect', BaseSelect);
 app.use(router);
 app.use(i18n);
 initI18n();

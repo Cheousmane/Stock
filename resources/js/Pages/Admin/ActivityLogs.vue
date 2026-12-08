@@ -1,154 +1,184 @@
 <template>
   <SuperAdminLayout>
-    <div class="space-y-5 pb-12">
-      <!-- Header -->
+    <div class="admin-page">
+      <!-- En-tête -->
       <div>
-        <p class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-amber-600 bg-amber-500/10 border border-amber-500/20 rounded-full px-3 py-1">{{ $t('adminPages.activity.eyebrow') }}</p>
-        <h2 class="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-text-primary">{{ $t('admin.activity') }}</h2>
-        <p class="text-sm text-text-tertiary mt-1 font-medium">{{ $t('adminPages.activity.description') }}</p>
+        <p class="pro-eyebrow">{{ $t('adminPages.activity.eyebrow') }}</p>
+        <h2 class="pro-title">{{ $t('admin.activity') }}</h2>
+        <p class="pro-subtitle">{{ $t('adminPages.activity.description') }}</p>
       </div>
 
       <!-- Filtres -->
-      <div class="pro-filterbar">
-        <label class="flex items-center gap-2.5 flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-surface-secondary/70 border border-border/60 focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10 transition">
-          <svg class="w-4 h-4 text-text-tertiary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-          <input v-model="filters.search" :placeholder="$t('adminPages.activity.search')" class="w-full bg-transparent text-sm font-semibold text-text-primary placeholder:text-text-tertiary outline-none" @input="debouncedSearch" />
-        </label>
-        <div class="flex flex-wrap items-center gap-2">
-          <select v-model="filters.event" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchLogs">
-            <option value="">{{ $t('adminPages.activity.all_events') }}</option>
-            <option value="created">{{ $t('adminPages.activity.created') }}</option>
-            <option value="updated">{{ $t('adminPages.activity.updated') }}</option>
-            <option value="deleted">{{ $t('adminPages.activity.deleted') }}</option>
-          </select>
-          <select v-model="filters.company_id" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer max-w-56" @change="fetchLogs">
-            <option value="">{{ $t('adminPages.activity.all_companies') }}</option>
-            <option v-for="c in companies" :key="c.id" :value="c.id">{{ c.name }}</option>
-          </select>
-          <button @click="fetchLogs" class="px-4 py-2.5 text-sm font-extrabold rounded-2xl bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/15 border border-emerald-500/20 transition active:scale-95">
-            {{ $t('common.refresh') }}
-          </button>
-          <button @click="exportCsv" :disabled="exporting" class="px-4 py-2.5 text-sm font-extrabold rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 transition active:scale-95 disabled:opacity-50">
-            {{ exporting ? $t('common.exporting') : $t('adminPages.activity.export_csv') }}
-          </button>
+      <div class="admin-card p-3">
+        <div class="flex flex-col lg:flex-row gap-3">
+          <label class="relative flex-1 min-w-0">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-tertiary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
+            <input v-model="filters.search" :placeholder="$t('adminPages.activity.search')" class="admin-input !pl-9" @input="debouncedSearch" />
+          </label>
+          <div class="flex flex-wrap items-center gap-2">
+            <BaseSelect
+              v-model="filters.event"
+              :options="eventOptions"
+              size="sm"
+              class="!w-auto min-w-[180px]"
+              @update:modelValue="fetchLogs(1)"
+            />
+            <BaseSelect
+              v-model="filters.company_id"
+              :options="companyOptions"
+              size="sm"
+              class="!w-auto min-w-[220px] max-w-56"
+              @update:modelValue="fetchLogs(1)"
+            />
+            <button @click="fetchLogs(1)" class="admin-btn admin-btn-secondary">{{ $t('common.refresh') }}</button>
+            <button @click="exportCsv" :disabled="exporting" class="admin-btn admin-btn-primary">{{ exporting ? $t('common.exporting') : $t('adminPages.activity.export_csv') }}</button>
+          </div>
         </div>
       </div>
 
+      <div v-if="error" class="admin-card p-4 border-rose-500/25 bg-rose-500/[0.04] flex flex-col sm:flex-row sm:items-center gap-3">
+        <p class="text-sm font-semibold text-rose-600 flex-1">{{ error }}</p>
+        <button @click="fetchLogs(pagination?.current_page || 1)" class="admin-btn admin-btn-secondary">Réessayer</button>
+      </div>
+
       <!-- Table -->
-      <div class="rounded-2xl bg-surface/80 backdrop-blur-xl border border-border/50 shadow-sm overflow-hidden">
-        <div v-if="loading" class="p-12 flex flex-col items-center justify-center space-y-3">
-          <div class="w-8 h-8 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin"></div>
+      <div class="admin-card overflow-hidden">
+        <div v-if="loading" class="p-10 flex flex-col items-center justify-center space-y-3">
+          <div class="w-8 h-8 border-[3px] border-[var(--dash-accent)] border-t-transparent rounded-full animate-spin"></div>
           <p class="text-sm font-medium text-text-tertiary">{{ $t('common.loading') }}</p>
         </div>
-        <div v-else class="overflow-x-auto">
-        <table class="w-full min-w-[860px]">
-          <thead>
-            <tr class="border-b border-border/50 text-left text-[11px] font-bold text-text-tertiary uppercase tracking-wider bg-surface-secondary/30">
-              <th class="px-5 py-4">{{ $t('common.date') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.activity.event') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.activity.user') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.users.company') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.activity.description_subject') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.activity.technical_details') }}</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-border/30">
-            <tr v-for="log in logs" :key="log.id" class="hover:bg-surface-tertiary/40 group transition-all duration-200 hover:translate-x-0.5">
-              <td class="px-5 py-4 whitespace-nowrap">
-                <p class="text-sm font-medium text-text-primary">{{ formatDate(log.created_at) }}</p>
-                <p class="text-[11px] text-text-tertiary">{{ timeAgo(log.created_at) }}</p>
-              </td>
-              <td class="px-5 py-4">
-                <span class="inline-flex px-2.5 py-1 text-xs font-bold rounded-lg uppercase tracking-wide border" :class="eventBadgeClass(log.event)">
-                  {{ eventLabel(log.event, log.description) }}
-                </span>
-              </td>
-              <td class="px-5 py-4">
-                <div v-if="log.causer">
-                  <p class="text-sm font-bold text-text-primary">{{ log.causer.name }}</p>
-                  <p class="text-[11px] text-text-tertiary">{{ log.causer.email }}</p>
-                </div>
-                <div v-else class="text-sm text-text-tertiary italic">{{ $t('adminPages.activity.system') }}</div>
-              </td>
-              <td class="px-5 py-4">
-                <p v-if="log.causer?.company?.name" class="text-sm font-medium text-text-secondary">{{ log.causer.company.name }}</p>
-                <p v-else class="text-sm text-text-tertiary italic">—</p>
-              </td>
-              <td class="px-5 py-4">
-                <p class="text-sm text-text-secondary font-medium">{{ log.description }}</p>
-                <p v-if="log.subject_type" class="text-[11px] text-text-tertiary font-mono mt-1">
-                  {{ log.subject_type.split('\\').pop() }} #{{ log.subject_id }}
-                </p>
-              </td>
-              <td class="px-5 py-4 text-xs font-mono text-text-tertiary">
-                <button @click="showDetails(log)" class="text-emerald-500 hover:text-emerald-600 font-sans font-medium text-sm underline decoration-emerald-500/30 underline-offset-4">{{ $t('adminPages.activity.view_payload') }}</button>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="admin-table-wrap">
+          <table class="admin-table min-w-[900px]">
+            <thead>
+              <tr>
+                <th scope="col">{{ $t('common.date') }}</th>
+                <th scope="col">{{ $t('adminPages.activity.event') }}</th>
+                <th scope="col">{{ $t('adminPages.activity.user') }}</th>
+                <th scope="col">{{ $t('adminPages.users.company') }}</th>
+                <th scope="col">{{ $t('adminPages.activity.description_subject') }}</th>
+                <th scope="col" class="text-right">{{ $t('adminPages.activity.technical_details') }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="log in logs" :key="log.id">
+                <td class="whitespace-nowrap">
+                  <p class="font-semibold text-text-primary">{{ formatDate(log.created_at) }}</p>
+                  <p class="text-[11px] text-text-tertiary">{{ timeAgo(log.created_at) }}</p>
+                </td>
+                <td>
+                  <span class="admin-pill" :class="eventBadgeClass(log.event)">{{ eventLabel(log.event, log.description) }}</span>
+                </td>
+                <td>
+                  <div v-if="log.causer">
+                    <p class="font-semibold text-text-primary">{{ log.causer.name }}</p>
+                    <p class="text-[11px] text-text-tertiary">{{ log.causer.email }}</p>
+                  </div>
+                  <span v-else class="text-text-tertiary italic">{{ $t('adminPages.activity.system') }}</span>
+                </td>
+                <td>
+                  <p v-if="log.causer?.company?.name" class="font-medium text-text-secondary">{{ log.causer.company.name }}</p>
+                  <p v-else class="text-text-tertiary">—</p>
+                </td>
+                <td>
+                  <p class="text-text-secondary font-medium">{{ descriptionLabel(log) }}</p>
+                  <p v-if="log.subject_type" class="text-[11px] text-text-tertiary mt-0.5">{{ subjectLabel(log.subject_type) }} #{{ log.subject_id }}</p>
+                </td>
+                <td class="text-right">
+                  <button @click="showDetails(log)" class="admin-btn admin-btn-ghost !px-3 !py-1.5 text-xs">{{ $t('adminPages.activity.view_payload') }}</button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
         </div>
 
-        <div v-if="!loading && logs.length === 0" class="p-12 flex flex-col items-center justify-center text-center">
-          <div class="w-16 h-16 bg-surface-tertiary rounded-2xl flex items-center justify-center mb-4 text-2xl">🕵️‍♂️</div>
-          <p class="text-base font-bold text-text-primary">{{ $t('adminPages.activity.empty_title') }}</p>
-          <p class="text-sm text-text-tertiary mt-1">{{ $t('adminPages.activity.empty_description') }}</p>
+        <div v-if="!loading && logs.length === 0" class="admin-empty">
+          <div class="admin-empty-icon"><svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" /></svg></div>
+          <p class="text-sm font-bold text-text-primary">{{ $t('adminPages.activity.empty_title') }}</p>
+          <p class="text-xs text-text-tertiary mt-1">{{ $t('adminPages.activity.empty_description') }}</p>
         </div>
 
-        <!-- Pagination -->
-        <div v-if="pagination && pagination.total > 0" class="flex items-center justify-between px-5 py-4 border-t border-border/50 bg-surface-secondary/20">
-          <p class="text-xs font-medium text-text-tertiary">{{ $t('common.pagination_summary', { from: pagination.from, to: pagination.to, total: pagination.total }) }}</p>
-          <div class="flex items-center gap-2">
-            <button :disabled="!pagination.prev_page_url" @click="goToPage(pagination.current_page - 1)" class="px-3 py-1.5 text-sm font-medium rounded-lg border border-border/50 hover:bg-surface-tertiary disabled:opacity-30">&larr; {{ $t('common.previous') }}</button>
-            <span class="px-2 text-xs font-bold text-text-secondary">{{ pagination.current_page }} / {{ pagination.last_page }}</span>
-            <button :disabled="!pagination.next_page_url" @click="goToPage(pagination.current_page + 1)" class="px-3 py-1.5 text-sm font-medium rounded-lg border border-border/50 hover:bg-surface-tertiary disabled:opacity-30">{{ $t('common.next') }} &rarr;</button>
+        <div v-if="pagination && pagination.total > 0" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border/60 bg-surface-secondary/30">
+          <p class="text-xs font-semibold text-text-tertiary tabular-nums">{{ $t('common.pagination_summary', { from: pagination.from, to: pagination.to, total: pagination.total }) }}</p>
+          <div class="flex items-center gap-1.5">
+            <button :disabled="!pagination.prev_page_url" @click="goToPage(pagination.current_page - 1)" class="pro-page-btn" aria-label="Page précédente">‹</button>
+            <span class="px-3 text-[13px] font-extrabold text-text-primary tabular-nums">{{ pagination.current_page }} / {{ pagination.last_page }}</span>
+            <button :disabled="!pagination.next_page_url" @click="goToPage(pagination.current_page + 1)" class="pro-page-btn" aria-label="Page suivante">›</button>
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Details modal -->
-    <div v-if="selectedLog" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" @click.self="selectedLog = null">
-      <div class="bg-surface w-full max-w-3xl rounded-2xl shadow-2xl border border-border overflow-hidden flex flex-col max-h-[90vh]">
-        <div class="flex items-center justify-between p-5 border-b border-border">
-          <h3 class="text-lg font-bold text-text-primary">{{ $t('adminPages.activity.details_title') }}</h3>
-          <button @click="selectedLog = null" class="text-text-tertiary hover:text-text-primary">&times;</button>
-        </div>
-        <div class="p-5 overflow-y-auto flex-1 bg-surface-secondary/30">
-          <pre class="text-xs font-mono text-text-secondary whitespace-pre-wrap break-words bg-surface p-4 rounded-xl border border-border/50">{{ JSON.stringify(selectedLog.properties, null, 2) }}</pre>
+    <!-- Modal détails -->
+    <Transition name="modal-fade">
+      <div v-if="selectedLog" role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/55 backdrop-blur-sm" @click.self="selectedLog = null" @keydown.esc.window="selectedLog = null">
+        <div class="admin-card w-full max-w-3xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="flex items-center justify-between p-5 border-b border-border/60">
+            <div>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-[var(--dash-accent)]">Activité</p>
+              <h3 class="text-lg font-bold text-text-primary">{{ $t('adminPages.activity.details_title') }}</h3>
+            </div>
+            <button @click="selectedLog = null" class="w-9 h-9 rounded-xl border border-border bg-surface text-text-tertiary hover:text-text-primary hover:bg-surface-tertiary transition" aria-label="Fermer">×</button>
+          </div>
+          <div class="p-5 overflow-y-auto">
+            <div v-if="selectedLog.properties && Object.keys(selectedLog.properties).length" class="rounded-xl border border-border/60 divide-y divide-border/50 overflow-hidden">
+              <div v-for="(value, key) in flattenProps(selectedLog.properties)" :key="key" class="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 px-4 py-3">
+                <span class="text-xs font-medium text-text-tertiary sm:w-40 shrink-0">{{ formatPropKey(key) }}</span>
+                <span class="text-[13px] text-text-primary break-words min-w-0">{{ formatPropValue(value) }}</span>
+              </div>
+            </div>
+            <p v-else class="text-sm text-text-tertiary text-center py-6">{{ $t('adminPages.activity.no_details') }}</p>
+          </div>
         </div>
       </div>
-    </div>
+    </Transition>
   </SuperAdminLayout>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
 import SuperAdminLayout from './SuperAdminLayout.vue'
+import BaseSelect from '../../Components/ui/BaseSelect.vue'
 
 const logs = ref([])
 const loading = ref(true)
 const pagination = ref(null)
 const filters = reactive({ search: '', event: '', company_id: '' })
 const selectedLog = ref(null)
+const modalRef = ref(null)
+useModalFocus(selectedLog, modalRef)
 const companies = ref([])
+const eventOptions = computed(() => [
+  { value: '', label: t('adminPages.activity.all_events') },
+  { value: 'created', label: t('adminPages.activity.created') },
+  { value: 'updated', label: t('adminPages.activity.updated') },
+  { value: 'deleted', label: t('adminPages.activity.deleted') },
+])
+const companyOptions = computed(() => [
+  { value: '', label: t('adminPages.activity.all_companies') },
+  ...companies.value.map((c) => ({ value: c.id, label: c.name })),
+])
 const exporting = ref(false)
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
+const showToast = inject('showToast', () => {})
+const error = ref('')
+const STORAGE_KEY = 'admin.filters.activity-logs'
+try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) Object.assign(filters, JSON.parse(raw)) } catch {}
+watch(filters, () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)) } catch {} }, { deep: true })
 
 let debounceTimer = null
 function debouncedSearch() {
   clearTimeout(debounceTimer)
-  debounceTimer = setTimeout(fetchLogs, 400)
+  debounceTimer = setTimeout(() => fetchLogs(1), 400)
 }
 
 async function fetchCompanies() {
   try {
     const { data } = await axios.get('/admin/companies', { params: { per_page: 100, sort: 'name', order: 'asc' } })
     companies.value = data.data || []
-  } catch (err) {
-    console.error(err)
-  }
+  } catch (err) { console.error(err) }
 }
 
 function exportCsv() {
@@ -166,7 +196,7 @@ function exportCsv() {
       a.click()
       window.URL.revokeObjectURL(url)
     })
-    .catch(err => console.error(err))
+    .catch(err => showToast(err.response?.data?.message || 'Erreur export CSV', 'error'))
     .finally(() => { exporting.value = false })
 }
 
@@ -188,39 +218,87 @@ function timeAgo(date) {
 }
 
 function eventLabel(event, description) {
-  return ['created', 'updated', 'deleted'].includes(event)
-    ? t(`adminPages.activity.${event}`)
-    : description || event || ''
+  return ['created', 'updated', 'deleted'].includes(event) ? t(`adminPages.activity.${event}`) : (description || event || '')
+}
+
+function subjectLabel(subjectType) {
+  const subject = (subjectType || '').split('\\').pop() || ''
+  const labels = {
+    Product: te('nav.products') ? t('nav.products').replace(/s$/, '') : 'Produit',
+    Company: te('admin.companies') ? t('admin.companies').replace(/s$/, '') : 'Entreprise',
+    User: te('admin.users') ? t('admin.users').replace(/s$/, '') : 'Utilisateur',
+    Customer: te('nav.customers') ? t('nav.customers').replace(/s$/, '') : 'Client',
+    Invoice: te('nav.invoices') ? t('nav.invoices').replace(/s$/, '') : 'Facture',
+    Quote: te('nav.quotes') ? t('nav.quotes').replace(/s$/, '') : 'Devis',
+    Expense: te('nav.expenses') ? t('nav.expenses').replace(/s$/, '') : 'Dépense',
+  }
+  return labels[subject] || subject
+}
+
+function descriptionLabel(log) {
+  const desc = (log?.description || '').trim()
+  const event = log?.event
+  const label = subjectLabel(log?.subject_type)
+  if (['created', 'updated', 'deleted'].includes(event) && label) {
+    const verbs = { created: te('adminPages.activity.created_item') ? t('adminPages.activity.created_item') : 'Créé', updated: te('adminPages.activity.updated_item') ? t('adminPages.activity.updated_item') : 'Modifié', deleted: te('adminPages.activity.deleted_item') ? t('adminPages.activity.deleted_item') : 'Supprimé' }
+    return `${label} ${verbs[event].toLowerCase()}`
+  }
+  return desc
 }
 
 function eventBadgeClass(event) {
-  if (event === 'created') return 'bg-emerald-50 text-emerald-600 border-emerald-200 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25'
-  if (event === 'updated') return 'bg-blue-50 text-blue-600 border-blue-200 dark:bg-blue-500/15 dark:text-blue-300 dark:border-blue-500/25'
-  if (event === 'deleted') return 'bg-rose-50 text-rose-600 border-rose-200 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/25'
-  return 'bg-gray-50 text-gray-600 border-gray-200 dark:bg-neutral-800 dark:text-neutral-300 dark:border-neutral-700'
+  if (event === 'created') return 'admin-pill-success'
+  if (event === 'updated') return 'admin-pill-accent'
+  if (event === 'deleted') return 'admin-pill-danger'
+  return 'admin-pill-neutral'
 }
 
-function showDetails(log) {
-  selectedLog.value = log
+function flattenProps(obj, prefix = '') {
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return { [prefix || 'value']: obj }
+  return Object.entries(obj).reduce((acc, [k, v]) => {
+    const key = prefix ? `${prefix}.${k}` : k
+    if (v && typeof v === 'object' && !Array.isArray(v)) Object.assign(acc, flattenProps(v, key))
+    else acc[key] = v
+    return acc
+  }, {})
 }
+
+function formatPropKey(key) {
+  const labels = {
+    name: te('common.name') ? t('common.name') : 'Nom',
+    sku: 'SKU',
+    email: te('adminPages.users.email') ? t('adminPages.users.email') : 'Email',
+    status: te('common.status') ? t('common.status') : 'Statut',
+    id: 'ID',
+    total: te('common.total') ? t('common.total') : 'Total',
+    amount: te('common.amount') ? t('common.amount') : 'Montant',
+  }
+  const last = key.split('.').pop()
+  if (labels[key]) return labels[key]
+  if (labels[last]) return labels[last]
+  return last.replace(/[_-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+function formatPropValue(value) {
+  if (value === null || value === undefined || value === '') return '—'
+  if (typeof value === 'boolean') return value ? (te('common.yes') ? t('common.yes') : 'Oui') : (te('common.no') ? t('common.no') : 'Non')
+  if (Array.isArray(value) || typeof value === 'object') return JSON.stringify(value)
+  return String(value)
+}
+
+function showDetails(log) { selectedLog.value = log }
 
 async function fetchLogs(page = 1) {
   loading.value = true
+  error.value = ''
   try {
     const params = { page, per_page: 50, ...filters }
     Object.keys(params).forEach(k => { if (!params[k]) delete params[k] })
     const { data } = await axios.get('/admin/activity-logs', { params })
     logs.value = data.data || []
-    pagination.value = {
-      ...data,
-      prev_page_url: data.prev_page_url,
-      next_page_url: data.next_page_url,
-    }
-  } catch (err) {
-    console.error(err)
-  } finally {
-    loading.value = false
-  }
+    pagination.value = { ...data, prev_page_url: data.prev_page_url, next_page_url: data.next_page_url }
+  } catch (err) { error.value = err.response?.data?.message || 'Impossible de charger les journaux d\'activité.' }
+  finally { loading.value = false }
 }
 
 function goToPage(page) {
@@ -228,8 +306,10 @@ function goToPage(page) {
   fetchLogs(page)
 }
 
-onMounted(() => {
-  fetchLogs()
-  fetchCompanies()
-})
+onMounted(() => { fetchLogs(); fetchCompanies() })
 </script>
+
+<style scoped>
+.modal-fade-enter-active, .modal-fade-leave-active { transition: opacity .2s ease; }
+.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
+</style>

@@ -26,10 +26,37 @@ class StockMovementController extends Controller
     public function index(Request $request): JsonResponse
     {
         $this->authorize('viewAny', StockMovement::class);
-        $movements = StockMovement::with('product')
+
+        $query = StockMovement::with(['product.unit', 'warehouse:id,name,company_id', 'creator:id,name'])
             ->orderByDesc('created_at')
-            ->limit($request->integer('limit', 20))
-            ->get();
+            ->orderByDesc('id');
+
+        if ($productId = $request->integer('product_id')) {
+            $query->where('product_id', $productId);
+        }
+        if ($warehouseId = $request->integer('warehouse_id')) {
+            $query->where('warehouse_id', $warehouseId);
+        }
+        if ($type = $request->input('type')) {
+            if (in_array($type, ['in', 'out'], true)) {
+                $query->where('type', $type);
+            }
+        }
+        if ($from = $request->input('date_from')) {
+            $query->whereDate('created_at', '>=', $from);
+        }
+        if ($to = $request->input('date_to')) {
+            $query->whereDate('created_at', '<=', $to);
+        }
+
+        $perPage = (int) $request->input('per_page', 0);
+        if ($perPage > 0) {
+            $perPage = min($perPage, 100);
+            return StockMovementResource::collection($query->paginate($perPage))->response();
+        }
+
+        $limit = min(max((int) $request->input('limit', 20), 1), 100);
+        $movements = $query->limit($limit)->get();
 
         return response()->json(StockMovementResource::collection($movements), Response::HTTP_OK);
     }
@@ -85,6 +112,9 @@ class StockMovementController extends Controller
         }
         $stock->save();
         $stock->refresh();
+
+        // Garde la quantite globale du produit alignee sur le stock des entrepots.
+        $product->update(['quantity' => (int) $product->stock()->sum('quantity')]);
 
         $movement = StockMovement::create([
             'company_id' => $companyId,

@@ -11,14 +11,15 @@ use App\Http\Resources\AdminCompanyResource;
 use App\Models\Company;
 use App\Models\Invoice;
 use App\Models\Plan;
-use App\Models\Subscription;
 use App\Models\User;
 use App\Scopes\FrozenScope;
 use App\Services\QuotaService;
 use App\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\PersonalAccessToken;
 use Maatwebsite\Excel\Excel;
@@ -32,8 +33,7 @@ class AdminCompanyController extends Controller
     public function __construct(
         private readonly SubscriptionService $subscriptions,
         private readonly QuotaService $quotas,
-    ) {
-    }
+    ) {}
 
     public function index(Request $request): JsonResponse
     {
@@ -212,7 +212,13 @@ class AdminCompanyController extends Controller
 
     public function suspend(Request $request, Company $company): JsonResponse
     {
+        // Capture avant/après pour l'audit admin.
+        $request->attributes->set('admin_audit', ['before_state' => ['company_id' => $company->id, 'status' => $company->status]]);
         $this->subscriptions->suspend($company, $request->user());
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['company_id' => $company->id, 'status' => $company->getOriginal('status') ?? $company->status],
+            'after_state' => ['company_id' => $company->id, 'status' => $company->fresh()->status],
+        ]);
 
         return response()->json([
             'message' => 'Entreprise suspendue.',
@@ -222,15 +228,23 @@ class AdminCompanyController extends Controller
 
     public function activate(Request $request, Company $company): JsonResponse
     {
+        // Capture avant/après pour l'audit admin.
+        $beforeStatus = $company->status;
         $this->subscriptions->reactivate($company, $request->user());
 
         $metadata = $company->fresh()->metadata ?? [];
         unset($metadata['suspended_until']);
         $company->forceFill(['metadata' => $metadata])->save();
 
+        $fresh = $company->fresh(['plan', 'activeSubscription.plan']);
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['company_id' => $company->id, 'status' => $beforeStatus],
+            'after_state' => ['company_id' => $company->id, 'status' => $fresh->status],
+        ]);
+
         return response()->json([
             'message' => 'Entreprise activée.',
-            'company' => new AdminCompanyResource($company->fresh(['plan', 'activeSubscription.plan'])),
+            'company' => new AdminCompanyResource($fresh),
         ], Response::HTTP_OK);
     }
 
@@ -241,6 +255,18 @@ class AdminCompanyController extends Controller
      */
     public function destroy(Request $request, Company $company): JsonResponse
     {
+        // Confirmation par mot de passe obligatoire pour une action irréversible.
+        $request->validate([
+            'current_password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check((string) $request->input('current_password'), (string) $request->user()->password)) {
+            return response()->json([
+                'message' => 'Mot de passe administrateur invalide.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
+        // Empêche la suppression de l'entreprise à laquelle appartient le super-admin.
         if ((int) $request->user()->company_id === (int) $company->id) {
             return response()->json([
                 'message' => 'Vous ne pouvez pas supprimer votre propre entreprise.',
@@ -254,6 +280,11 @@ class AdminCompanyController extends Controller
             'customers' => $company->customers()->count(),
             'products' => $company->products()->withoutGlobalScope(FrozenScope::class)->count(),
         ];
+        // Capture l'état avant suppression pour l'audit admin.
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['company_id' => $company->id, 'name' => $companyName, 'status' => $company->status, 'stats' => $stats],
+            'after_state' => ['deleted' => true],
+        ]);
 
         // Fichiers à purger (best effort, hors transaction).
         $files = [];
@@ -329,7 +360,7 @@ class AdminCompanyController extends Controller
         $this->subscriptions->assignPlan(
             $company,
             $plan,
-            isset($validated['ends_at']) ? \Illuminate\Support\Carbon::parse($validated['ends_at']) : null,
+            isset($validated['ends_at']) ? Carbon::parse($validated['ends_at']) : null,
             $request->user(),
             $validated['notes'] ?? null,
         );

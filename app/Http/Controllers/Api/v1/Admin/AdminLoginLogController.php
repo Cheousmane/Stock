@@ -82,13 +82,20 @@ class AdminLoginLogController extends Controller
      */
     public function summary(): JsonResponse
     {
+        $driver = DB::connection()->getDriverName();
+        $hourExpr = match ($driver) {
+            'sqlite' => "CAST(strftime('%H', created_at) AS INTEGER)",
+            'pgsql' => "CAST(EXTRACT(HOUR FROM created_at) AS INTEGER)",
+            default => "HOUR(created_at)",
+        };
+
         $hourlyRaw = LoginLog::select(
-            DB::raw('HOUR(created_at) as hour'),
+            DB::raw($hourExpr . ' as hour'),
             DB::raw('SUM(CASE WHEN success = 1 THEN 1 ELSE 0 END) as success_count'),
             DB::raw('SUM(CASE WHEN success = 0 THEN 1 ELSE 0 END) as fail_count')
         )
             ->where('created_at', '>=', now()->subHours(24))
-            ->groupBy('hour')
+            ->groupBy(DB::raw($hourExpr))
             ->orderBy('hour')
             ->get()
             ->keyBy('hour')

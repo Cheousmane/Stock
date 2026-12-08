@@ -1,72 +1,77 @@
 <template>
   <SuperAdminLayout>
-    <div class="space-y-5">
+    <div class="admin-page">
+      <div v-if="error" class="admin-card p-4 border-rose-500/25 bg-rose-500/[0.04] flex flex-col sm:flex-row sm:items-center gap-3">
+        <p class="text-sm font-semibold text-rose-600 flex-1">{{ error }}</p>
+        <button @click="fetchCompanies(pagination?.current_page || 1)" class="admin-btn admin-btn-secondary">Réessayer</button>
+      </div>
       <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
-          <p class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-3 py-1">{{ $t('adminPages.companies.eyebrow', { count: companyStats?.total ?? '…' }) }}</p>
+          <p class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-[0.16em] text-emerald-600 bg-[var(--dash-accent)]/10 border border-[var(--dash-accent)]/20 rounded-full px-3 py-1">{{ $t('adminPages.companies.eyebrow', { count: companyStats?.total ?? '…' }) }}</p>
           <h2 class="mt-2 text-2xl sm:text-3xl font-black tracking-tight text-text-primary">{{ $t('admin.companies') }}</h2>
           <p class="text-sm text-text-tertiary mt-1 font-medium">{{ $t('adminPages.companies.description') }}</p>
         </div>
         <button @click="exportCsv" :disabled="exporting" class="inline-flex items-center gap-2 px-4 py-2.5 text-sm font-extrabold rounded-2xl bg-neutral-900 text-white dark:bg-white dark:text-neutral-900 shadow hover:-translate-y-px active:scale-[0.98] disabled:opacity-50 transition">
-          <svg class="w-4 h-4" :class="{ 'animate-bounce': exporting }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
+          <svg class="w-4 h-4"  fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg>
           {{ exporting ? $t('common.exporting') : $t('adminPages.activity.export_csv') }}
         </button>
       </div>
 
       <!-- Filters -->
       <div class="pro-filterbar">
-        <label class="flex items-center gap-2.5 flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-surface-secondary/70 border border-border/60 focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10 transition">
+        <label class="flex items-center gap-2.5 flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-surface-secondary/70 border border-border/60 focus-within:border-[var(--dash-accent)]/60 focus-within:ring-4 focus-within:ring-[var(--dash-accent)]/10 transition">
           <svg class="w-4 h-4 text-text-tertiary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
           <input v-model="filters.search" :placeholder="$t('adminPages.companies.search')" class="w-full bg-transparent text-sm font-semibold text-text-primary placeholder:text-text-tertiary placeholder:font-medium outline-none" @input="debouncedSearch" />
           <kbd v-if="!filters.search" class="hidden sm:inline-flex px-1.5 py-0.5 rounded-md bg-surface border border-border text-[10px] font-bold text-text-tertiary">/</kbd>
         </label>
         <div class="flex flex-wrap items-center gap-2">
-          <select v-model="filters.status" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchCompanies">
-            <option value="">{{ $t('adminPages.companies.all_statuses') }}</option>
-            <option value="active">{{ $t('adminPages.companies.statuses.active') }}</option>
-            <option value="suspended">{{ $t('adminPages.companies.statuses.suspended') }}</option>
-            <option value="trial">{{ $t('adminPages.companies.statuses.trial') }}</option>
-            <option value="disabled">{{ $t('adminPages.companies.statuses.disabled') }}</option>
-          </select>
-          <select v-model="filters.size" class="px-3.5 py-2.5 text-sm font-bold rounded-2xl border border-border bg-surface text-text-primary focus:border-emerald-500 cursor-pointer" @change="fetchCompanies">
-            <option value="">{{ $t('adminPages.companies.all_sizes') }}</option>
-            <option value="petite">{{ $t('auth.size_petite') }}</option>
-            <option value="moyenne">{{ $t('auth.size_moyenne') }}</option>
-            <option value="grande">{{ $t('auth.size_grande') }}</option>
-          </select>
+          <BaseSelect
+            v-model="filters.status"
+            :options="statusFilterOptions"
+            size="sm"
+            class="!w-auto min-w-[180px]"
+            @update:modelValue="fetchCompanies()"
+          />
+          <BaseSelect
+            v-model="filters.size"
+            :options="sizeFilterOptions"
+            size="sm"
+            class="!w-auto min-w-[160px]"
+            @update:modelValue="fetchCompanies()"
+          />
         </div>
       </div>
 
       <!-- Stats -->
       <div v-if="companyStats" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div class="p-4 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md hover:border-emerald-400/40 transition-all">
-          <p class="text-xl font-black tabular-nums text-text-primary">{{ companyStats.total }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('common.total') }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.total }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('common.total') }}</p>
         </div>
-        <div class="p-4 rounded-[1.25rem] bg-emerald-500/[0.06] border border-emerald-500/20 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md transition-all">
-          <p class="text-xl font-black tabular-nums text-emerald-600">{{ companyStats.active }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-600/80 mt-0.5">{{ $t('adminPages.companies.statuses.active_plural') }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.active }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.statuses.active_plural') }}</p>
         </div>
-        <div class="p-4 rounded-[1.25rem] bg-rose-500/[0.06] border border-rose-500/20 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md transition-all">
-          <p class="text-xl font-black tabular-nums text-rose-500">{{ companyStats.suspended }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-rose-500/80 mt-0.5">{{ $t('adminPages.companies.statuses.suspended_plural') }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.suspended }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.statuses.suspended_plural') }}</p>
         </div>
-        <div class="p-4 rounded-[1.25rem] bg-amber-500/[0.07] border border-amber-500/20 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md transition-all">
-          <p class="text-xl font-black tabular-nums text-amber-500">{{ companyStats.trial }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-600/80 mt-0.5">{{ $t('adminPages.companies.statuses.trial') }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.trial }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.statuses.trial') }}</p>
         </div>
-        <div class="p-4 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md transition-all">
-          <p class="text-xl font-black tabular-nums text-text-primary">{{ companyStats.registrations_last_7_days }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.last_days', { count: 7 }) }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.registrations_last_7_days }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.last_days', { count: 7 }) }}</p>
         </div>
-        <div class="p-4 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm text-center hover:-translate-y-0.5 hover:shadow-md transition-all">
-          <p class="text-xl font-black tabular-nums text-text-primary">{{ companyStats.registrations_last_30_days }}</p>
-          <p class="text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.last_days', { count: 30 }) }}</p>
+        <div class="p-4 admin-card text-center">
+          <p class="text-xl font-semibold tabular-nums text-text-primary">{{ companyStats.registrations_last_30_days }}</p>
+          <p class="text-[11px] font-medium uppercase tracking-wider text-text-tertiary mt-0.5">{{ $t('adminPages.companies.last_days', { count: 30 }) }}</p>
         </div>
       </div>
 
       <!-- Table -->
-      <div class="rounded-[1.25rem] bg-surface border border-border/70 shadow-sm overflow-hidden">
+      <div class="admin-card overflow-hidden">
         <div v-if="loading" class="p-6 space-y-3">
           <div v-for="i in 6" :key="i" class="flex items-center gap-4">
             <div class="w-10 h-10 rounded-2xl bg-surface-tertiary animate-pulse shrink-0" />
@@ -76,21 +81,21 @@
         <div v-else class="overflow-x-auto">
         <table class="w-full min-w-[860px]">
           <thead>
-            <tr class="border-b border-border/70 text-left text-[11px] font-extrabold text-text-tertiary uppercase tracking-[0.1em] bg-surface-secondary/50">
-              <th class="px-5 py-4">{{ $t('adminPages.companies.company') }}</th>
-              <th class="px-5 py-4">{{ $t('common.status') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.companies.size') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.companies.industry') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.companies.users') }}</th>
-              <th class="px-5 py-4">{{ $t('adminPages.companies.registration_date') }}</th>
-              <th class="px-5 py-4 text-right">{{ $t('common.actions') }}</th>
+            <tr class="text-left">
+              <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.company') }}</th>
+              <th scope="col" class="px-5 py-4">{{ $t('common.status') }}</th>
+              <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.size') }}</th>
+              <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.industry') }}</th>
+              <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.users') }}</th>
+              <th scope="col" class="px-5 py-4">{{ $t('adminPages.companies.registration_date') }}</th>
+              <th scope="col" class="px-5 py-4 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border/50">
-            <tr v-for="c in companies" :key="c.id" class="hover:bg-emerald-500/[0.04] transition-colors group">
+            <tr v-for="c in companies" :key="c.id" class="group">
               <td class="px-5 py-3.5">
                 <div class="flex items-center gap-3">
-                  <span class="flex items-center justify-center w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white text-sm font-black shrink-0 shadow-md shadow-emerald-500/20">{{ (c.name || '?').charAt(0).toUpperCase() }}</span>
+                  <span class="flex items-center justify-center w-10 h-10 rounded-2xl bg-[var(--dash-accent)] text-white text-sm font-black shrink-0 shadow-md shadow-[var(--dash-accent)]/20">{{ (c.name || '?').charAt(0).toUpperCase() }}</span>
                   <div class="min-w-0"><p class="text-sm font-extrabold text-text-primary truncate">{{ c.name }}</p>
                   <p class="text-xs text-text-tertiary font-mono truncate">{{ c.slug }}</p></div>
                 </div>
@@ -122,12 +127,12 @@
         </div>
 
         <!-- Pagination -->
-        <div v-if="pagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border/70 bg-surface-secondary/40">
-          <p class="text-xs font-bold text-text-tertiary tabular-nums">{{ $t('common.pagination_summary', { from: pagination.from, to: pagination.to, total: pagination.total }) }}</p>
+        <div v-if="pagination" class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-5 py-4 border-t border-border/60 bg-surface-secondary/30">
+          <p class="text-xs font-semibold text-text-tertiary tabular-nums">{{ $t('common.pagination_summary', { from: pagination.from, to: pagination.to, total: pagination.total }) }}</p>
           <div class="flex items-center gap-1.5">
-            <button :disabled="!pagination.prev_page_url" @click="goToPage(pagination.current_page - 1)" class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface text-sm hover:border-emerald-400/50 hover:text-emerald-600 disabled:opacity-40 transition">←</button>
+            <button :disabled="!pagination.prev_page_url" @click="goToPage(pagination.current_page - 1)" class="pro-page-btn" aria-label="Page précédente">‹</button>
             <span class="px-3 text-[13px] font-extrabold text-text-primary tabular-nums">{{ pagination.current_page }} / {{ pagination.last_page }}</span>
-            <button :disabled="!pagination.next_page_url" @click="goToPage(pagination.current_page + 1)" class="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-border bg-surface text-sm hover:border-emerald-400/50 hover:text-emerald-600 disabled:opacity-40 transition">→</button>
+            <button :disabled="!pagination.next_page_url" @click="goToPage(pagination.current_page + 1)" class="pro-page-btn" aria-label="Page suivante">›</button>
           </div>
         </div>
       </div>
@@ -135,16 +140,15 @@
 
     <!-- Company details modal -->
     <Transition name="modal-fade">
-      <div v-if="selectedCompany" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-neutral-950/60 backdrop-blur-md" @click.self="selectedCompany = null">
+      <div v-if="selectedCompany" role="dialog" aria-modal="true" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-neutral-950/60 backdrop-blur-md" @click.self="selectedCompany = null" @keydown.esc.window="selectedCompany = null">
         <Transition name="modal-pop">
-          <div v-if="selectedCompany" class="bg-surface w-full max-w-4xl rounded-[28px] shadow-modal border border-border/60 overflow-hidden flex flex-col max-h-[92vh]">
+          <div v-if="selectedCompany" ref="modalRef" tabindex="-1" class="bg-surface w-full max-w-4xl rounded-[28px] shadow-modal border border-border/60 overflow-hidden flex flex-col max-h-[92vh] outline-none">
             <!-- Hero header -->
-            <div class="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-emerald-500 to-teal-500 text-white shrink-0">
+            <div class="relative overflow-hidden bg-[var(--dash-accent)] text-white shrink-0">
               <div class="pointer-events-none absolute inset-0" aria-hidden="true">
                 <div class="absolute -top-16 -right-12 h-52 w-52 rounded-full bg-white/15 blur-3xl" />
-                <div class="absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-teal-950/25 blur-3xl" />
-                <div class="absolute inset-0 opacity-[0.12]" style="background-image: radial-gradient(circle at 1px 1px, #fff 1px, transparent 0); background-size: 20px 20px;" />
-              </div>
+                <div class="absolute -bottom-20 left-1/3 h-52 w-52 rounded-full bg-black/10 blur-3xl" />
+                              </div>
               <div class="relative flex items-start gap-4 p-5 sm:p-6">
                 <span class="flex items-center justify-center w-14 h-14 rounded-[1.25rem] bg-white/20 border border-white/30 backdrop-blur text-2xl font-black shadow-lg shrink-0">
                   {{ (selectedCompany.name || '?').charAt(0).toUpperCase() }}
@@ -159,29 +163,29 @@
                       ◆ {{ selectedCompany.plan.name }}
                     </span>
                   </div>
-                  <p class="mt-1 text-xs font-mono text-emerald-50/80 truncate">ID · {{ selectedCompany.uuid || selectedCompany.id }}</p>
-                  <p class="text-[13px] text-emerald-50/90 mt-0.5 truncate">{{ selectedCompany.email || '—' }} <span v-if="selectedCompany.phone">· {{ selectedCompany.phone }}</span></p>
+                  <p class="mt-1 text-xs font-mono text-white/75 truncate">ID · {{ selectedCompany.uuid || selectedCompany.id }}</p>
+                  <p class="text-[13px] text-white/85 mt-0.5 truncate">{{ selectedCompany.email || '—' }} <span v-if="selectedCompany.phone">· {{ selectedCompany.phone }}</span></p>
                 </div>
                 <button @click="selectedCompany = null" class="flex items-center justify-center w-9 h-9 rounded-2xl bg-white/15 border border-white/25 backdrop-blur hover:bg-white/30 active:scale-95 transition shrink-0" :title="$t('common.close')">
                   <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                 </button>
               </div>
               <!-- KPI strip -->
-              <div class="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/15 divide-x divide-white/15 bg-emerald-950/15 backdrop-blur text-center">
+              <div class="relative grid grid-cols-2 sm:grid-cols-4 border-t border-white/15 divide-x divide-white/15 bg-black/10 backdrop-blur text-center">
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.users') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.users') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ selectedCompany.users_count || (selectedCompany.users ? selectedCompany.users.length : 0) }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.customers') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.customers') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ selectedCompany.customers_count || 0 }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.invoices') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.invoices') }}</p>
                   <p class="text-lg font-black tabular-nums">{{ selectedCompany.invoices_count || 0 }}</p>
                 </div>
                 <div class="px-3 py-3">
-                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-emerald-50/70">{{ $t('adminPages.companies.volume_30d') }}</p>
+                  <p class="text-[10px] font-extrabold uppercase tracking-[0.14em] text-white/70">{{ $t('adminPages.companies.volume_30d') }}</p>
                   <p class="text-lg font-black tabular-nums truncate">{{ formatXof(selectedCompany.invoiced_volume_30d) }}</p>
                 </div>
               </div>
@@ -201,7 +205,7 @@
 
               <div class="grid grid-cols-1 lg:grid-cols-5 gap-4">
                 <!-- Informations -->
-                <section class="lg:col-span-3 p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm">
+                <section class="lg:col-span-3 p-5 admin-card">
                   <div class="flex items-center justify-between gap-3 mb-4">
                     <div>
                       <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('adminPages.companies.information') }}</h4>
@@ -216,56 +220,53 @@
                     <div class="grid sm:grid-cols-2 gap-3">
                       <div>
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('common.email') }}</label>
-                        <input v-model="editForm.email" type="email" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition" />
+                        <input v-model="editForm.email" type="email" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition" />
                       </div>
                       <div>
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('common.phone') }}</label>
-                        <input v-model="editForm.phone" type="text" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition" />
+                        <input v-model="editForm.phone" type="text" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition" />
                       </div>
                       <div class="sm:col-span-2">
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('auth.industry') }}</label>
-                        <select v-model="editForm.industry" class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition cursor-pointer">
-                          <option value="">{{ $t('settings.not_defined') }}</option>
-                          <option v-for="(s, index) in industryOptions" :key="s" :value="s">{{ $t(`auth.industry_options.${index}`) }}</option>
-                        </select>
+                        <BaseSelect
+                          v-model="editForm.industry"
+                          :options="industrySelectOptions"
+                        />
                         <input
                           v-if="editForm.industry === industryOptions[industryOptions.length - 1]"
                           v-model="editForm.otherIndustry"
                           type="text"
                           :placeholder="$t('settings.specify_industry')"
-                          class="mt-2 w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary placeholder:text-text-tertiary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition"
+                          class="mt-2 w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary placeholder:text-text-tertiary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition"
                         />
                       </div>
                       <div>
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('auth.company_size') }}</label>
-                        <select v-model="editForm.size" class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition cursor-pointer">
-                          <option value="">{{ $t('settings.not_defined_f') }}</option>
-                          <option value="petite">{{ $t('auth.size_petite') }}</option>
-                          <option value="moyenne">{{ $t('auth.size_moyenne') }}</option>
-                          <option value="grande">{{ $t('auth.size_grande') }}</option>
-                        </select>
+                        <BaseSelect
+                          v-model="editForm.size"
+                          :options="sizeEditOptions"
+                        />
                       </div>
                       <div>
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('common.status') }}</label>
-                        <select v-model="editForm.status" class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition cursor-pointer">
-                          <option value="active">{{ $t('adminPages.companies.statuses.active') }}</option>
-                          <option value="trial">{{ $t('adminPages.companies.statuses.trial') }}</option>
-                          <option value="suspended">{{ $t('adminPages.companies.statuses.suspended') }}</option>
-                          <option value="disabled">{{ $t('adminPages.companies.statuses.disabled') }}</option>
-                        </select>
+                        <BaseSelect
+                          v-model="editForm.status"
+                          :options="statusEditOptions"
+                        />
                       </div>
                       <div class="sm:col-span-2">
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('adminPages.companies.plan') }}</label>
                         <div class="flex gap-2">
-                          <select v-model="editForm.plan_id" class="flex-1 min-w-0 px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition cursor-pointer">
-                            <option value="">{{ $t('adminPages.companies.no_plan') }}</option>
-                            <option v-for="p in plans" :key="p.id" :value="p.id">{{ p.name }} — {{ formatXof(p.price_xof) }}</option>
-                          </select>
+                          <BaseSelect
+                            v-model="editForm.plan_id"
+                            :options="planOptions"
+                            class="flex-1 min-w-0"
+                          />
                           <button
                             v-if="editForm.plan_id && editForm.plan_id !== selectedCompany.plan?.id"
                             @click="assignPlan(selectedCompany, editForm.plan_id)"
                             :disabled="assignPlanLoading"
-                            class="px-4 py-2.5 text-xs font-extrabold text-white bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-md shadow-emerald-500/25 hover:shadow-lg active:scale-95 disabled:opacity-50 transition shrink-0"
+                            class="px-4 py-2.5 text-xs font-extrabold text-white bg-[var(--dash-accent)] rounded-2xl shadow-md shadow-[var(--dash-accent)]/25 hover:shadow-lg active:scale-95 disabled:opacity-50 transition shrink-0"
                           >
                             {{ assignPlanLoading ? '...' : $t('adminPages.companies.apply') }}
                           </button>
@@ -273,19 +274,19 @@
                       </div>
                       <div>
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('adminPages.companies.trial_end') }}</label>
-                        <input v-model="editForm.trial_ends_at" type="date" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition" />
+                        <input v-model="editForm.trial_ends_at" type="date" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition" />
                       </div>
                       <div v-if="editForm.status === 'suspended'">
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('adminPages.companies.auto_reactivation') }} <span class="normal-case font-semibold">({{ $t('common.optional') }})</span></label>
-                        <input v-model="editForm.suspended_until" type="date" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition" />
+                        <input v-model="editForm.suspended_until" type="date" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition" />
                         <p class="text-[11px] font-medium text-text-tertiary mt-1">{{ $t('adminPages.companies.auto_reactivation_help') }}</p>
                       </div>
                       <div class="sm:col-span-2">
                         <label class="block text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary mb-1">{{ $t('settings.address') }}</label>
-                        <textarea v-model="editForm.address" rows="2" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition resize-none"></textarea>
+                        <textarea v-model="editForm.address" rows="2" class="w-full px-3.5 py-2.5 text-sm font-medium rounded-2xl border border-border bg-surface-secondary/50 text-text-primary outline-none focus:bg-surface focus:border-[var(--dash-accent)] focus:ring-4 focus:ring-emerald-500/10 transition resize-none"></textarea>
                       </div>
                       <div class="sm:col-span-2 flex gap-2 pt-1">
-                        <button @click="saveCompany" class="flex-1 px-4 py-2.5 text-sm font-extrabold text-white bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-md shadow-emerald-500/25 hover:shadow-lg active:scale-[0.98] transition">{{ $t('common.save') }}</button>
+                        <button @click="saveCompany" class="flex-1 px-4 py-2.5 text-sm font-extrabold text-white bg-[var(--dash-accent)] rounded-2xl shadow-md shadow-[var(--dash-accent)]/25 hover:shadow-lg active:scale-[0.98] transition">{{ $t('common.save') }}</button>
                         <button @click="cancelEdit" class="px-4 py-2.5 text-sm font-bold text-text-secondary hover:bg-surface-tertiary rounded-2xl transition">{{ $t('common.cancel') }}</button>
                       </div>
                     </div>
@@ -299,7 +300,7 @@
                 </section>
 
                 <!-- Plan & usage -->
-                <section class="lg:col-span-2 p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm flex flex-col">
+                <section class="lg:col-span-2 p-5 admin-card flex flex-col">
                   <div class="flex items-start justify-between gap-2">
                     <div>
                       <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('adminPages.companies.plan_usage') }}</h4>
@@ -308,7 +309,7 @@
                     <span v-if="selectedCompany.over_quota" class="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/25">{{ $t('adminPages.companies.over_quota') }}</span>
                   </div>
                   <div class="mt-4 flex items-center gap-3 p-3.5 rounded-2xl bg-violet-500/[0.07] border border-violet-500/20">
-                    <span class="flex items-center justify-center w-11 h-11 rounded-2xl bg-gradient-to-br from-violet-500 to-purple-600 text-white shadow-md shadow-violet-500/25 shrink-0 text-lg font-black">◆</span>
+                    <span class="flex items-center justify-center w-11 h-11 rounded-2xl bg-violet-500 text-white shadow-md shadow-violet-500/25 shrink-0 text-lg font-black">◆</span>
                     <div class="min-w-0 flex-1">
                       <p class="text-sm font-extrabold text-text-primary truncate">{{ selectedCompany.plan?.name || $t('adminPages.companies.no_plan') }}</p>
                       <p v-if="selectedCompany.subscription" class="text-[11px] font-bold text-text-tertiary uppercase tracking-wider">{{ subscriptionStatusLabel(selectedCompany.subscription.status) }}</p>
@@ -364,7 +365,7 @@
               </div>
 
               <!-- History -->
-              <section class="p-5 rounded-[1.25rem] bg-surface border border-border/70 shadow-sm">
+              <section class="p-5 admin-card">
                 <div class="flex items-center justify-between mb-4">
                   <div>
                     <h4 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('adminPages.companies.recent_history') }}</h4>
@@ -378,10 +379,10 @@
                 <ol v-else class="relative ml-2 space-y-1 max-h-64 overflow-y-auto pr-2 custom-scrollbar">
                   <li v-for="entry in selectedCompany.timeline" :key="entry.id" class="relative ml-5 pl-4 pb-4 border-l-2 border-border/70 last:pb-0">
                     <span class="absolute -left-[7px] top-1 w-3 h-3 rounded-full border-[2.5px] border-surface shadow" :class="timelineDotClass(entry.event)"></span>
-                    <p class="text-[13px] font-semibold text-text-primary leading-snug">{{ entry.description }}</p>
+                    <p class="text-[13px] font-semibold text-text-primary leading-snug">{{ descriptionLabel(entry) }}</p>
                     <p class="text-[11px] font-medium text-text-tertiary mt-1 flex items-center gap-1.5 flex-wrap">
                       {{ dateTime(entry.created_at) }} · {{ entry.user ? entry.user.name : $t('adminPages.activity.system') }}
-                      <span v-if="entry.event" class="px-2 py-px rounded-full text-[10px] font-extrabold uppercase tracking-wider border" :class="eventBadgeClass(entry.event)">{{ entry.event }}</span>
+                      <span v-if="entry.event" class="px-2 py-px rounded-full text-[10px] font-semibold tracking-wide border" :class="eventBadgeClass(entry.event)">{{ eventLabel(entry.event) }}</span>
                     </p>
                   </li>
                 </ol>
@@ -403,11 +404,13 @@
                 <p class="text-[13px] font-semibold text-text-primary">{{ $t('adminPages.companies.confirm_delete_prompt') }} <strong class="font-mono bg-surface-tertiary border border-border px-1.5 py-0.5 rounded-lg">{{ selectedCompany.name }}</strong> :</p>
                 <input v-model="deleteName" type="text" :placeholder="$t('auth.company_name')" autocomplete="off"
                   class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary placeholder:text-text-tertiary placeholder:font-normal outline-none focus:bg-surface focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition" />
+                <input v-model="deletePassword" type="password" placeholder="Mot de passe administrateur" autocomplete="current-password"
+                  class="w-full px-3.5 py-2.5 text-sm font-semibold rounded-2xl border border-border bg-surface-secondary/50 text-text-primary placeholder:text-text-tertiary placeholder:font-normal outline-none focus:bg-surface focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10 transition" />
                 <p v-if="deleteError" class="text-xs font-bold text-rose-600">{{ deleteError }}</p>
                 <div class="flex gap-2">
-                  <button @click="showDeleteConfirm = false; deleteName = ''; deleteError = ''" class="px-4 py-2.5 text-[13px] font-bold text-text-secondary hover:bg-surface-tertiary rounded-2xl transition">{{ $t('common.cancel') }}</button>
-                  <button @click="deleteCompany" :disabled="deleting || deleteName.trim() !== selectedCompany.name"
-                    class="flex-1 px-4 py-2.5 text-[13px] font-extrabold text-white bg-gradient-to-br from-rose-500 to-red-600 rounded-2xl shadow-lg shadow-rose-500/25 hover:brightness-110 active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed transition">
+                  <button @click="showDeleteConfirm = false; deleteName = ''; deletePassword = ''; deleteError = ''" class="px-4 py-2.5 text-[13px] font-bold text-text-secondary hover:bg-surface-tertiary rounded-2xl transition">{{ $t('common.cancel') }}</button>
+                  <button @click="deleteCompany" :disabled="deleting || deleteName.trim() !== selectedCompany.name || !deletePassword"
+                    class="flex-1 px-4 py-2.5 text-[13px] font-extrabold text-white admin-btn admin-btn-danger !text-white !bg-rose-600 hover:!bg-rose-700">
                     {{ deleting ? $t('common.deleting') : $t('adminPages.companies.delete_permanently') }}
                   </button>
                 </div>
@@ -416,9 +419,9 @@
             </div>
 
             <div class="px-4 sm:px-6 py-4 border-t border-border/70 bg-surface/90 backdrop-blur flex flex-col sm:flex-row justify-end gap-2.5 shrink-0">
-              <button @click="selectedCompany = null" class="px-5 py-2.5 text-sm font-bold text-text-secondary border border-border hover:bg-surface-tertiary rounded-2xl transition active:scale-[0.98]">{{ $t('common.close') }}</button>
+              <button @click="selectedCompany = null" class="px-5 py-2.5 text-sm font-bold text-text-secondary admin-btn admin-btn-secondary">{{ $t('common.close') }}</button>
               <button v-if="selectedCompany.status !== 'suspended'" @click="suspend(selectedCompany); selectedCompany.status = 'suspended'" class="px-5 py-2.5 text-sm font-extrabold text-white bg-gradient-to-br from-rose-500 to-red-600 hover:brightness-110 rounded-2xl shadow-lg shadow-rose-500/25 transition active:scale-[0.98]">{{ $t('adminPages.companies.block_company') }}</button>
-              <button v-if="selectedCompany.status === 'suspended'" @click="activate(selectedCompany); selectedCompany.status = 'active'" class="px-5 py-2.5 text-sm font-extrabold text-white bg-gradient-to-br from-emerald-500 to-teal-600 hover:brightness-110 rounded-2xl shadow-lg shadow-emerald-500/25 transition active:scale-[0.98]">{{ $t('adminPages.companies.unblock_company') }}</button>
+              <button v-if="selectedCompany.status === 'suspended'" @click="activate(selectedCompany); selectedCompany.status = 'active'" class="px-5 py-2.5 text-sm font-extrabold text-white admin-btn admin-btn-primary" >{{ $t('adminPages.companies.unblock_company') }}</button>
             </div>
           </div>
         </Transition>
@@ -428,24 +431,72 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, onMounted, inject, watch } from 'vue'
+import { useModalFocus } from '@/composables/useModalFocus'
 import { useI18n } from 'vue-i18n'
 import axios from 'axios'
+import { withAdminPassword } from '@/utils/adminConfirm'
 import SuperAdminLayout from './SuperAdminLayout.vue'
+import BaseSelect from '../../Components/ui/BaseSelect.vue'
 import { formatPrice, formatDateShort, formatDateTime, industryOptions } from '../../utils/format'
 
-const { t, locale } = useI18n()
+const { t, te, locale } = useI18n()
+const showToast = inject('showToast', () => {})
+const error = ref('')
+const STORAGE_KEY = 'admin.filters.companies'
+try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) Object.assign(filters, JSON.parse(raw)) } catch {}
 
 const companies = ref([])
 const companyStats = ref(null)
 const plans = ref([])
+
+const statusFilterOptions = computed(() => [
+  { value: '', label: t('adminPages.companies.all_statuses') },
+  { value: 'active', label: t('adminPages.companies.statuses.active') },
+  { value: 'suspended', label: t('adminPages.companies.statuses.suspended') },
+  { value: 'trial', label: t('adminPages.companies.statuses.trial') },
+  { value: 'disabled', label: t('adminPages.companies.statuses.disabled') },
+])
+const sizeFilterOptions = computed(() => [
+  { value: '', label: t('adminPages.companies.all_sizes') },
+  { value: 'petite', label: t('auth.size_petite') },
+  { value: 'moyenne', label: t('auth.size_moyenne') },
+  { value: 'grande', label: t('auth.size_grande') },
+])
+const industrySelectOptions = computed(() => [
+  { value: '', label: t('settings.not_defined') },
+  ...industryOptions.map((value, index) => ({
+    value,
+    label: t(`auth.industry_options.${index}`),
+    separator: index === industryOptions.length - 1,
+  })),
+])
+const sizeEditOptions = computed(() => [
+  { value: '', label: t('settings.not_defined_f') },
+  { value: 'petite', label: t('auth.size_petite') },
+  { value: 'moyenne', label: t('auth.size_moyenne') },
+  { value: 'grande', label: t('auth.size_grande') },
+])
+const statusEditOptions = computed(() => [
+  { value: 'active', label: t('adminPages.companies.statuses.active') },
+  { value: 'trial', label: t('adminPages.companies.statuses.trial') },
+  { value: 'suspended', label: t('adminPages.companies.statuses.suspended') },
+  { value: 'disabled', label: t('adminPages.companies.statuses.disabled') },
+])
+const planOptions = computed(() => [
+  { value: '', label: t('adminPages.companies.no_plan') },
+  ...plans.value.map((p) => ({ value: p.id, label: `${p.name} — ${formatXof(p.price_xof)}` })),
+])
 const loading = ref(true)
 const pagination = ref(null)
 const selectedCompany = ref(null)
+const modalRef = ref(null)
+useModalFocus(selectedCompany, modalRef)
 const editing = ref(false)
 const exporting = ref(false)
 const editForm = reactive({ email: '', phone: '', industry: '', size: '', address: '', otherIndustry: '', status: 'active', plan_id: '', trial_ends_at: '', suspended_until: '' })
 const filters = reactive({ search: '', status: '', size: '' })
+watch(filters, () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(filters)) } catch {} }, { deep: true })
 const assignPlanLoading = ref(false)
 
 let debounceTimer = null
@@ -455,7 +506,7 @@ function debouncedSearch() {
 }
 
 function statusClass(status) {
-  const map = { active: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300', suspended: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', trial: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', disabled: 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400' }
+  const map = { active: 'bg-[var(--dash-accent)]/10 text-[var(--dash-accent)] dark:bg-[var(--dash-accent)]/15 dark:text-[var(--dash-accent)]', suspended: 'bg-red-100 text-red-700 dark:bg-red-500/15 dark:text-red-300', trial: 'bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300', disabled: 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400' }
   return map[status] || 'bg-gray-100 text-gray-500 dark:bg-neutral-800 dark:text-neutral-400'
 }
 
@@ -511,30 +562,66 @@ function timelineDotClass(event) {
   if (event === 'created') return 'bg-emerald-500'
   if (event === 'updated') return 'bg-blue-500'
   if (event === 'deleted') return 'bg-rose-500'
+  if (event?.startsWith('subscription.')) return 'bg-violet-500'
   return 'bg-gray-400'
 }
 
 function eventBadgeClass(event) {
-  if (event === 'created') return 'bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300'
-  if (event === 'updated') return 'bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300'
-  if (event === 'deleted') return 'bg-rose-50 text-rose-600 dark:bg-rose-500/15 dark:text-rose-300'
-  return 'bg-gray-50 text-gray-600 dark:bg-neutral-800 dark:text-neutral-300'
+  if (event === 'created') return 'bg-emerald-500/10 text-emerald-600 border-emerald-500/20'
+  if (event === 'updated') return 'bg-blue-500/10 text-blue-600 border-blue-500/20'
+  if (event === 'deleted') return 'bg-rose-500/10 text-rose-600 border-rose-500/20'
+  if (event?.startsWith('subscription.')) return 'bg-violet-500/10 text-violet-600 border-violet-500/20'
+  return 'bg-surface-tertiary text-text-secondary border-border/60'
+}
+
+function eventLabel(event) {
+  const map = {
+    created: t('adminPages.activity.created'),
+    updated: t('adminPages.activity.updated'),
+    deleted: t('adminPages.activity.deleted'),
+    'subscription.trial_started': te('adminPages.activity.trial_started') ? t('adminPages.activity.trial_started') : 'Essai démarré',
+    'subscription.activated': te('adminPages.activity.subscription_activated') ? t('adminPages.activity.subscription_activated') : 'Abonnement activé',
+    'subscription.cancelled': te('adminPages.activity.subscription_cancelled') ? t('adminPages.activity.subscription_cancelled') : 'Abonnement annulé',
+  }
+  if (map[event]) return map[event]
+  if (!event) return ''
+  return event.replace(/[._-]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase())
+}
+
+function subjectLabel(subjectType) {
+  const subject = (subjectType || '').split('\\').pop() || ''
+  const labels = {
+    Product: te('nav.products') ? t('nav.products').replace(/s$/, '') : 'Produit',
+    Company: te('admin.companies') ? t('admin.companies').replace(/s$/, '') : 'Entreprise',
+    User: te('admin.users') ? t('admin.users').replace(/s$/, '') : 'Utilisateur',
+    Customer: te('nav.customers') ? t('nav.customers').replace(/s$/, '') : 'Client',
+    Invoice: te('nav.invoices') ? t('nav.invoices').replace(/s$/, '') : 'Facture',
+  }
+  return labels[subject] || subject
+}
+
+function descriptionLabel(entry) {
+  const desc = (entry?.description || '').trim()
+  const event = entry?.event
+  const label = subjectLabel(entry?.subject_type)
+  if (['created', 'updated', 'deleted'].includes(event) && label) {
+    const verbs = { created: 'créé', updated: 'modifié', deleted: 'supprimé' }
+    return `${label} ${verbs[event]}`
+  }
+  return desc
 }
 
 async function fetchCompanies(page = 1) {
   loading.value = true
+  error.value = ''
   try {
     const params = { page, per_page: 20, ...filters }
     Object.keys(params).forEach(k => { if (!params[k]) delete params[k] })
     const { data } = await axios.get('/admin/companies', { params })
     companies.value = data.data || []
-    pagination.value = {
-      ...data.meta,
-      prev_page_url: data.links?.prev,
-      next_page_url: data.links?.next,
-    }
+    pagination.value = { ...data.meta, prev_page_url: data.links?.prev, next_page_url: data.links?.next }
   } catch (err) {
-    console.error(err)
+    error.value = err.response?.data?.message || 'Impossible de charger les entreprises.'
   } finally {
     loading.value = false
   }
@@ -571,6 +658,7 @@ async function showCompanyDetails(id) {
     editing.value = false
     showDeleteConfirm.value = false
     deleteName.value = ''
+    deletePassword.value = ''
     deleteError.value = ''
   } catch (err) {
     console.error(t('adminPages.companies.details_load_error'), err)
@@ -579,6 +667,7 @@ async function showCompanyDetails(id) {
 
 const showDeleteConfirm = ref(false)
 const deleteName = ref('')
+const deletePassword = ref('') // Mot de passe admin requis pour suppression définitive.
 const deleting = ref(false)
 const deleteError = ref('')
 
@@ -596,13 +685,15 @@ const isOwnCompany = computed(() => {
 
 async function deleteCompany() {
   if (!selectedCompany.value || deleteName.value.trim() !== selectedCompany.value.name) return
+  if (!deletePassword.value) { deleteError.value = 'Le mot de passe administrateur est requis.'; return }
   deleting.value = true
   deleteError.value = ''
   try {
-    const { data } = await axios.delete(`/admin/companies/${selectedCompany.value.id}`)
+    const { data } = await axios.delete(`/admin/companies/${selectedCompany.value.id}`, { data: { current_password: deletePassword.value } })
     selectedCompany.value = null
     showDeleteConfirm.value = false
     deleteName.value = ''
+    deletePassword.value = ''
     fetchCompanies()
     console.info('Entreprise supprimée', data.stats)
   } catch (err) {
@@ -611,6 +702,7 @@ async function deleteCompany() {
     deleting.value = false
   }
 }
+
 
 function startEdit() {
   const currentIndustry = selectedCompany.value.industry || ''
@@ -648,35 +740,45 @@ async function saveCompany() {
     await showCompanyDetails(selectedCompany.value.id)
     fetchCompanies()
     editing.value = false
-  } catch (err) { console.error(err) }
+  showToast('Entreprise mise à jour', 'success')
+  } catch (err) { showToast(err.response?.data?.message || 'Erreur lors de la sauvegarde', 'error') }
 }
 
 async function suspend(company) {
   if (!confirm(t('adminPages.companies.confirm_block', { name: company.name }))) return
+  const payload = await withAdminPassword({}, 'Mot de passe admin requis pour suspendre l’entreprise.')
+  if (!payload) return
   try {
-    await axios.post(`/admin/companies/${company.id}/suspend`)
+    await axios.post(`/admin/companies/${company.id}/suspend`, payload)
     company.status = 'suspended'
+    showToast('Entreprise suspendue', 'success')
     fetchCompanies()
-  } catch (err) { console.error(err) }
+  } catch (err) { showToast(err.response?.data?.message || 'Erreur', 'error') }
 }
 
 async function activate(company) {
+  const payload = await withAdminPassword({}, 'Mot de passe admin requis pour réactiver l’entreprise.')
+  if (!payload) return
   try {
-    await axios.post(`/admin/companies/${company.id}/activate`)
+    await axios.post(`/admin/companies/${company.id}/activate`, payload)
     company.status = 'active'
+    showToast('Entreprise réactivée', 'success')
     fetchCompanies()
-  } catch (err) { console.error(err) }
+  } catch (err) { showToast(err.response?.data?.message || 'Erreur', 'error') }
 }
 
 async function assignPlan(company, planId) {
   if (!planId) return
+  const payload = await withAdminPassword({ plan_id: planId }, 'Mot de passe admin requis pour changer le plan.')
+  if (!payload) return
   assignPlanLoading.value = true
   try {
-    await axios.post(`/admin/companies/${company.id}/assign-plan`, { plan_id: planId })
+    await axios.post(`/admin/companies/${company.id}/assign-plan`, payload)
+    showToast('Plan attribué', 'success')
     await showCompanyDetails(company.id)
     fetchCompanies()
   } catch (err) {
-    console.error(t('adminPages.companies.assign_plan_error'), err)
+    showToast(err.response?.data?.message || t('adminPages.companies.assign_plan_error'), 'error')
   } finally {
     assignPlanLoading.value = false
   }
@@ -701,5 +803,5 @@ onMounted(async () => {
 .modal-pop-leave-to { opacity: 0; transform: scale(0.97) translateY(8px); }
 .custom-scrollbar::-webkit-scrollbar { width: 5px; }
 .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
-.custom-scrollbar::-webkit-scrollbar-thumb { background-color: rgb(16 185 129 / 0.3); border-radius: 99px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background-color: color-mix(in srgb, var(--dash-accent) 30%, transparent); border-radius: 99px; }
 </style>

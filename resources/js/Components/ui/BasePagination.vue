@@ -1,5 +1,5 @@
 <template>
-  <div v-if="lastPage > 1" class="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl bg-surface border border-border/70 shadow-sm px-5 py-3.5">
+  <div v-if="total > 0" class="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl bg-surface border border-border/70 shadow-sm px-5 py-3.5">
     <p class="text-xs font-bold text-text-tertiary tabular-nums">
       {{ $t('common.showing_range', { from, to, total }) }}
     </p>
@@ -30,7 +30,7 @@
           v-else
           @click="$emit('change', p)"
           class="pro-page-btn font-bold text-xs"
-          :class="p === currentPage ? '!bg-gradient-to-br !from-emerald-500 !to-teal-600 !text-white !border-transparent shadow-sm shadow-emerald-500/25' : 'text-text-secondary hover:text-text-primary'"
+          :class="p === currentPage ? '!bg-gradient-to-br !from-[var(--dash-accent)] !to-[#5a7fe0] !text-white !border-transparent shadow-sm shadow-[var(--dash-accent)]/25' : 'text-text-secondary hover:text-text-primary'"
         >
           {{ p }}
         </button>

@@ -1,128 +1,117 @@
 <template>
-  <!-- Password reset page -->
-  <div class="flex min-h-screen min-h-dvh">
-    <!-- Branding panel -->
-    <div class="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 relative overflow-hidden">
-      <div class="absolute top-0 left-0 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2" />
-      <div class="absolute bottom-0 right-0 w-80 h-80 bg-emerald-500/5 rounded-full blur-3xl translate-x-1/3 translate-y-1/3" />
-      <div class="relative flex flex-col justify-center px-16 max-w-lg mx-auto">
-        <!-- Brand -->
-        <router-link to="/" class="flex items-center gap-3 mb-8 group">
-          <AppLogo :size="48" />
-          <div>
-            <p class="text-xl font-bold text-white">SIDIBE CORPORATE</p>
-            <p class="text-sm text-white/50">{{ $t('auth.brand_subtitle') }}</p>
-          </div>
-        </router-link>
-        <h2 class="text-3xl font-bold text-white leading-tight">{{ $t('auth.new_password') }}</h2>
-        <p class="mt-3 text-white/60 leading-relaxed">
-          {{ $t('auth.choose_secure_password') }}
-        </p>
-      </div>
+  <AuthLayout
+    :eyebrow="$t('auth.badge_reset')"
+    :description="$t('auth.choose_secure_password')"
+    max-width="460"
+  >
+    <template #aside-title>{{ $t('auth.new_password') }}</template>
+
+    <template #aside>
+      <ul class="al-points" :aria-label="$t('auth.security_tips_aria')">
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.security_tip_1') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.security_tip_2') }}</span></li>
+        <li><span class="al-point-dot" aria-hidden="true"></span><span>{{ $t('auth.security_tip_3') }}</span></li>
+      </ul>
+    </template>
+
+    <div class="login-head">
+      <h2 class="login-title">{{ $t('auth.reset_password') }}</h2>
+      <p class="login-sub">{{ $t('auth.choose_new_password') }}</p>
     </div>
 
-    <!-- Password reset form -->
-    <div class="relative flex-1 flex items-center justify-center px-4 sm:px-6 py-10 bg-[var(--color-surface-secondary)]">
-      <div class="absolute top-4 right-4 z-20">
-        <ThemeToggle />
+    <transition name="slide-down">
+      <div v-if="success" class="auth-alert auth-alert-success" role="status" aria-live="polite">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.857-9.809a.75.75 0 00-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 10-1.06 1.061l2.5 2.5a.75.75 0 001.137-.089l4-5.5z" clip-rule="evenodd"/></svg>
+        <span>{{ success }}</span>
       </div>
-      <div class="w-full max-w-sm">
-        <!-- Mobile logo -->
-        <div class="text-center mb-8 lg:hidden">
-          <router-link to="/" class="inline-flex items-center justify-center gap-3 mb-4 hover:opacity-80 transition-opacity">
-            <AppLogo :size="40" />
-            <span class="text-lg font-bold text-[var(--color-text-primary)]">SIDIBE CORPORATE</span>
-          </router-link>
-        </div>
+    </transition>
 
-        <!-- Carte formulaire -->
-        <div class="p-6 sm:p-8 rounded-xl bg-[var(--color-surface)] shadow-[var(--shadow-modal)] dark:border dark:border-[var(--color-border)]">
-          <!-- Header -->
-          <div class="text-center mb-7">
-            <h1 class="text-2xl font-bold text-[var(--color-text-primary)]">{{ $t('auth.reset_password') }}</h1>
-            <p class="text-sm text-[var(--color-text-tertiary)] mt-1.5">{{ $t('auth.choose_new_password') }}</p>
-          </div>
-
-          <!-- Success message -->
-          <div v-if="success" class="flex items-center gap-2.5 p-3.5 mb-6 text-sm text-emerald-700 bg-emerald-50 dark:text-emerald-400 dark:bg-emerald-950/50 rounded-xl border border-emerald-100 dark:border-emerald-900/70">
-            {{ success }}
-          </div>
-
-          <!-- Error message -->
-          <div v-if="error" class="flex items-center gap-2.5 p-3.5 mb-6 text-sm text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/50 rounded-xl border border-red-100 dark:border-red-900/70">
-            <span class="text-red-500 shrink-0"><ExclamationTriangleIcon class="w-4 h-4" /></span>
-            {{ error }}
-          </div>
-
-          <form @submit.prevent="submit" class="space-y-5">
-            <!-- New password -->
-            <div>
-              <label class="block text-sm font-medium text-[var(--color-text-primary)] mb-1.5">{{ $t('auth.new_password') }} <span class="text-red-500">*</span></label>
-              <div class="relative">
-                <input
-                  v-model="password"
-                  :type="showPassword ? 'text' : 'password'"
-                  required
-                  autocomplete="new-password"
-                  placeholder="••••••••"
-                  class="block w-full px-3.5 py-2.5 pr-11 text-base sm:text-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 hover:border-gray-300"
-                />
-                <button
-                  type="button"
-                  @click="showPassword = !showPassword"
-                  class="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 transition-colors"
-                >
-                  <span class="text-[var(--color-text-tertiary)] hover:text-[var(--color-text-secondary)]">
-                    <EyeIcon v-if="!showPassword" class="w-4 h-4" />
-                    <EyeSlashIcon v-else class="w-4 h-4" />
-                  </span>
-                </button>
-              </div>
-            </div>
-            <!-- Password confirmation -->
-            <div>
-              <label class="block text-sm font-medium text-[var(--color-text-primary)] mb-1.5">{{ $t('auth.confirm_password') }} <span class="text-red-500">*</span></label>
-              <input
-                v-model="passwordConfirmation"
-                type="password"
-                required
-                autocomplete="new-password"
-                placeholder="••••••••"
-                class="block w-full px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] focus:border-[var(--color-primary-500)] focus:ring-2 focus:ring-[var(--color-primary-500)]/20 hover:border-gray-300"
-              />
-            </div>
-            <!-- Submit -->
-            <button
-              type="submit"
-              :disabled="loading"
-              class="w-full px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-br from-emerald-500 to-emerald-600 rounded-xl hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed shadow-sm shadow-emerald-500/20"
-            >
-              <span v-if="loading" class="flex items-center justify-center gap-2">
-                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none" /><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" /></svg>
-                {{ $t('auth.resetting_password') }}
-              </span>
-              <span v-else>{{ $t('auth.reset_password') }}</span>
-            </button>
-          </form>
-        </div>
-
-        <!-- Back to login -->
-        <p class="mt-8 text-sm text-center text-[var(--color-text-tertiary)]">
-          <router-link :to="{ name: 'Login' }" class="font-semibold text-[var(--color-primary-500)] hover:text-emerald-700 transition-colors">{{ $t('auth.back_to_login') }}</router-link>
-        </p>
+    <transition name="slide-down">
+      <div v-if="error" class="auth-alert auth-alert-error" role="alert" aria-live="assertive">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-8-5a.75.75 0 01.75.75v4.5a.75.75 0 01-1.5 0v-4.5A.75.75 0 0110 5zm0 10a1 1 0 100-2 1 1 0 000 2z" clip-rule="evenodd"/></svg>
+        <span>{{ error }}</span>
       </div>
+    </transition>
+
+    <div v-if="!hasValidLink" class="auth-form">
+      <p class="link-missing">{{ $t('auth.reset_link_invalid') }}</p>
+      <router-link :to="{ name: 'ForgotPassword' }" class="auth-submit-btn" style="text-decoration:none">
+        <span class="btn-inner">{{ $t('auth.request_new_link') }}</span>
+      </router-link>
     </div>
-  </div>
+
+    <form v-else @submit.prevent="submit" class="auth-form">
+      <div class="field-group">
+        <TextInput
+          id="reset-password"
+          v-model="password"
+          :label="$t('auth.new_password')"
+          type="password"
+          autocomplete="new-password"
+          placeholder="••••••••"
+          :required="true"
+          :error="errors.password ? errors.password[0] : ''"
+          :toggle-password="true"
+          autofocus
+        >
+          <template #icon>
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 016 0v2"/></svg>
+          </template>
+        </TextInput>
+        <div class="pwd-strength" v-if="password">
+          <div class="pwd-bars">
+            <div v-for="n in 4" :key="n" class="pwd-bar" :class="pwdStrength >= n ? `pwd-lvl-${pwdStrength}` : ''"></div>
+          </div>
+          <span class="pwd-label" :class="`pwd-lvl-${pwdStrength}-txt`">{{ pwdLabels[pwdStrength - 1] || '' }}</span>
+        </div>
+        <ul v-if="password" class="pwd-rules" :aria-label="$t('auth.password_requirements_aria')">
+          <li v-for="rule in pwdRules" :key="rule.key" :class="{ ok: rule.ok }">
+            <svg v-if="rule.ok" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd"/></svg>
+            <svg v-else viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><circle cx="10" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+            <span>{{ rule.label }}</span>
+          </li>
+        </ul>
+      </div>
+
+      <TextInput
+        id="reset-confirm"
+        v-model="passwordConfirmation"
+        :label="$t('auth.confirm_password')"
+        type="password"
+        autocomplete="new-password"
+        placeholder="••••••••"
+        :required="true"
+        :error="errors.password_confirmation ? errors.password_confirmation[0] : (passwordConfirmation && password !== passwordConfirmation ? $t('auth.passwords_mismatch') : '')"
+      >
+        <template #icon>
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="4" y="8" width="12" height="9" rx="2"/><path d="M7 8V6a3 3 0 016 0v2"/></svg>
+        </template>
+      </TextInput>
+
+      <div class="login-submit">
+        <PrimaryButton type="submit" :loading="loading" :loading-text="$t('auth.resetting_password')">
+          {{ $t('auth.reset_password') }}
+        </PrimaryButton>
+      </div>
+    </form>
+
+    <p class="auth-switch-text">
+      <router-link :to="{ name: 'Login' }" class="auth-link-muted">
+        <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M17 10a.75.75 0 01-.75.75H5.612l4.158 3.96a.75.75 0 11-1.04 1.08l-5.5-5.25a.75.75 0 010-1.08l5.5-5.25a.75.75 0 111.04 1.08L5.612 9.25H16.25A.75.75 0 0117 10z" clip-rule="evenodd"/></svg>
+        {{ $t('auth.back_to_login') }}
+      </router-link>
+    </p>
+  </AuthLayout>
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, reactive, computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import axios from 'axios';
-import { EyeIcon, EyeSlashIcon, ExclamationTriangleIcon } from '@heroicons/vue/24/outline';
-import AppLogo from '../../Components/AppLogo.vue';
-import ThemeToggle from '../../Components/ThemeToggle.vue';
+import AuthLayout from '../../Components/AuthLayout.vue';
+import TextInput from '../../Components/TextInput.vue';
+import PrimaryButton from '../../Components/PrimaryButton.vue';
 
 // Récupération du token et email depuis l'URL (query params)
 const route = useRoute();
@@ -132,10 +121,32 @@ const { t } = useI18n();
 // État du formulaire
 const password = ref('');
 const passwordConfirmation = ref('');
-const showPassword = ref(false);
 const loading = ref(false);
 const error = ref('');
 const success = ref('');
+const errors = reactive({});
+const hasValidLink = computed(() => !!(route.query.email && route.query.token));
+
+const pwdStrength = computed(() => {
+  const p = password.value;
+  if (!p) return 0;
+  let s = 0;
+  if (p.length >= 8) s++;
+  if (/[A-Z]/.test(p) && /[a-z]/.test(p)) s++;
+  if (/[0-9]/.test(p)) s++;
+  if (/[^A-Za-z0-9]/.test(p)) s++;
+  return Math.max(1, s);
+});
+const pwdLabels = computed(() => ['very_weak', 'weak', 'medium', 'strong'].map(key => t(`auth.password_strength.${key}`)));
+const pwdRules = computed(() => {
+  const p = password.value || '';
+  return [
+    { key: 'len', label: t('auth.pwd_rule_len'), ok: p.length >= 8 },
+    { key: 'case', label: t('auth.pwd_rule_case'), ok: /[A-Z]/.test(p) && /[a-z]/.test(p) },
+    { key: 'num', label: t('auth.pwd_rule_num'), ok: /[0-9]/.test(p) },
+    { key: 'sym', label: t('auth.pwd_rule_sym'), ok: /[^A-Za-z0-9]/.test(p) },
+  ];
+});
 
 // Envoie le nouveau mot de passe au backend avec le token
 async function submit() {
@@ -144,10 +155,16 @@ async function submit() {
     error.value = t('auth.passwords_mismatch');
     return;
   }
+  const invalidRule = pwdRules.value.find((r) => !r.ok);
+  if (invalidRule) {
+    error.value = t('auth.password_requirements_error');
+    return;
+  }
 
   loading.value = true;
   error.value = '';
   success.value = '';
+  Object.keys(errors).forEach(k => delete errors[k]);
   try {
     const { data } = await axios.post('/auth/reset-password', {
       email: route.query.email,
@@ -159,9 +176,11 @@ async function submit() {
     // Redirige vers la page de connexion après 2 secondes
     setTimeout(() => router.push({ name: 'Login' }), 2000);
   } catch (err) {
+    if (err.response?.status === 422) Object.assign(errors, err.response.data.errors || {});
     error.value = err.response?.data?.message || t('auth.generic_error');
   } finally {
     loading.value = false;
   }
 }
 </script>
+

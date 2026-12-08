@@ -34,6 +34,7 @@ class ProductRequest extends FormRequest
             'price_xof' => 'prix de vente',
             'purchase_price_xof' => 'prix d\'achat',
             'category_id' => 'catégorie',
+            'unit_id' => 'unité de mesure',
             'quantity' => 'quantité',
             'min_stock' => 'stock minimum',
         ];
@@ -50,17 +51,18 @@ class ProductRequest extends FormRequest
             'sku' => $isPatch
                 ? ['sometimes', 'string', 'max:100', Rule::unique('products', 'sku')->where('company_id', TenantContext::getCompanyId())->ignore($productId)]
                 : ['required', 'string', 'max:100', Rule::unique('products', 'sku')->where('company_id', TenantContext::getCompanyId())->ignore($productId)],
-            'price_xof' => ['sometimes', 'integer', 'min:0'],
+            'price_xof' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'cost_price_xof' => ['nullable', 'integer', 'min:0'],
             'purchase_price_xof' => ['nullable', 'integer', 'min:0'],
             'wholesale_price_xof' => ['nullable', 'integer', 'min:0'],
             'quantity' => ['nullable', 'integer', 'min:0'],
             'min_stock' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['nullable', 'boolean'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:2000'],
             'barcode' => ['nullable', 'string', 'max:100'],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'id')->where('company_id', TenantContext::getCompanyId())],
-            'image' => ['sometimes', 'image', 'mimes:jpeg,png,jpg,gif', 'max:2048'],
+            'unit_id' => ['nullable', 'integer', Rule::exists('units', 'id')->where('company_id', TenantContext::getCompanyId())],
+            'image' => ['sometimes', 'nullable', 'image', 'mimes:jpeg,png,jpg,gif,webp', 'max:2048'],
         ];
     }
 

@@ -44,7 +44,7 @@
           </template>
           <template #cell-details="{ row }">
             <button v-if="hasDetails(row.properties)" @click="toggleDetails(row.id)"
-              class="inline-flex items-center gap-1 text-emerald-600 hover:text-emerald-700 transition-colors">
+              class="inline-flex items-center gap-1 text-emerald-600 hover:text-[var(--dash-accent)] transition-colors">
               <ChevronDownIcon v-if="expandedLogId === row.id" class="w-4 h-4" /><ChevronRightIcon v-else class="w-4 h-4" />
               {{ expandedLogId === row.id ? $t('common.hide') : $t('common.show') }}
             </button>
@@ -71,6 +71,7 @@
 import { ref, computed, onMounted, inject, onBeforeUnmount, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import axios from 'axios';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 import AdminLayout from '../../Components/AdminLayout.vue';
 import BaseInput from '../../Components/ui/BaseInput.vue';
 import BaseSelect from '../../Components/ui/BaseSelect.vue';
@@ -93,6 +94,15 @@ const sortBy = ref('created_at');
 const sortOrder = ref('desc');
 const expandedLogId = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('activitylogs.index', {
+  search, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const columns = [
   { key: 'created_at', label: $t('page.activity_logs.datetime'), sortable: true },
@@ -125,6 +135,7 @@ function resetFilters() {
 }
 
 watch([search, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchLogs, 300);
 });

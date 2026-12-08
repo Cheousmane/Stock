@@ -62,7 +62,7 @@
             </div>
             <div class="flex flex-col md:items-end justify-center">
               <p class="text-[11px] font-extrabold uppercase tracking-wider text-text-tertiary">{{ $t('common.total') }}</p>
-              <p class="text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-emerald-400 mt-1 tabular-nums">{{ formatXOF(quote.total_xof) }}</p>
+              <p class="text-3xl font-black font-mono tracking-tight text-emerald-600 dark:text-[var(--dash-accent)] mt-1 tabular-nums">{{ formatXOF(quote.total_xof) }}</p>
             </div>
           </div>
 
@@ -101,11 +101,11 @@
               </div>
               <div v-if="quote.discount_xof" class="flex justify-between text-xs font-semibold">
                 <span class="text-text-tertiary">{{ $t('common.discount') }}</span>
-                <span class="font-mono text-emerald-600 dark:text-emerald-400 tabular-nums">-{{ formatXOF(quote.discount_xof) }}</span>
+                <span class="font-mono text-emerald-600 dark:text-[var(--dash-accent)] tabular-nums">-{{ formatXOF(quote.discount_xof) }}</span>
               </div>
               <div class="flex justify-between text-base font-black border-t border-border/80 pt-3">
                 <span class="text-text-primary">{{ $t('common.total') }}</span>
-                <span class="text-emerald-600 dark:text-emerald-400 font-mono tabular-nums">{{ formatXOF(quote.total_xof) }}</span>
+                <span class="text-emerald-600 dark:text-[var(--dash-accent)] font-mono tabular-nums">{{ formatXOF(quote.total_xof) }}</span>
               </div>
             </div>
           </div>
@@ -142,7 +142,7 @@ const converting = ref(false);
 const statusMap = {
   draft: { class: 'bg-surface-tertiary text-text-secondary border-border', dot: 'bg-text-tertiary', label: 'status.draft' },
   sent: { class: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20', dot: 'bg-blue-500', label: 'status.sent' },
-  accepted: { class: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20', dot: 'bg-emerald-500', label: 'status.accepted' },
+  accepted: { class: 'bg-emerald-500/10 text-emerald-600 dark:text-[var(--dash-accent)] border-emerald-500/20', dot: 'bg-emerald-500', label: 'status.accepted' },
   rejected: { class: 'bg-red-500/10 text-red-600 dark:text-red-400 border-red-500/20', dot: 'bg-red-500', label: 'status.rejected' },
   converted: { class: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/20', dot: 'bg-purple-500', label: 'status.converted' },
 };

@@ -138,6 +138,7 @@
 import { ref, computed, onMounted, inject, onBeforeUnmount, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import axios from 'axios';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 import { toastApiError } from '../../utils/api';
 import { useI18n } from 'vue-i18n';
 import AdminLayout from '../../Components/AdminLayout.vue';
@@ -175,6 +176,15 @@ const sortOrder = ref('asc');
 const selectedIds = ref([]);
 const deleteTarget = ref(null);
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('suppliers.index', {
+  search, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const canCreate = computed(() => {
   try {
@@ -238,6 +248,7 @@ function resetFilters() {
 }
 
 watch([search, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchSuppliers, 300);
 });

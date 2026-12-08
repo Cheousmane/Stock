@@ -130,6 +130,28 @@ describe('Registration', function () {
             ->assertJsonValidationErrors(['company_slug']);
     });
 
+    it('rejects duplicate email', function () {
+        $company = Company::factory()->create();
+        User::factory()->create([
+            'company_id' => $company->id,
+            'email' => 'existing@test.com',
+        ]);
+
+        $payload = [
+            'company_name' => 'New Corp',
+            'company_slug' => 'new-corp',
+            'name' => 'Jane Doe',
+            'email' => 'existing@test.com',
+            'password' => 'Test@12345',
+            'password_confirmation' => 'Test@12345',
+        ];
+
+        $response = $this->postJson('/api/v1/auth/register', $payload);
+
+        $response->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
+            ->assertJsonValidationErrors(['email']);
+    });
+
 });
 
 describe('Email verification', function () {

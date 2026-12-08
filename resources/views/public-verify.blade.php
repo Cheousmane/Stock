@@ -44,7 +44,7 @@
                 </div>
             @endif
         </div>
-        <div class="hint">{{ $document->company->name }} &mdash; SIDIBE CORPORATE</div>
+        <div class="hint">{{ $document->company->name }} &mdash; Gestio</div>
     </div>
 </body>
 </html>

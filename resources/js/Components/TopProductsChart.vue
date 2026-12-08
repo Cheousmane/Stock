@@ -95,13 +95,13 @@ function rankColor(i) {
   border-radius: 999px;
   transition: width 1s cubic-bezier(.16,1,.3,1);
 }
-.bar-gold { background: linear-gradient(90deg, #f59e0b, #d97706); }
-.bar-silver { background: linear-gradient(90deg, #94a3b8, #64748b); }
-.bar-bronze { background: linear-gradient(90deg, #fb923c, #ea580c); }
-.bar-default { background: linear-gradient(90deg, #34d399, #059669); }
+.bar-gold { background: #f59e0b; }
+.bar-silver { background: #94a3b8; }
+.bar-bronze { background: #fb923c; }
+.bar-default { background: #4A6FD4; }
 
-.dark .bar-gold { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
-.dark .bar-silver { background: linear-gradient(90deg, #64748b, #475569); }
-.dark .bar-bronze { background: linear-gradient(90deg, #fb923c, #ea580c); }
-.dark .bar-default { background: linear-gradient(90deg, #6ee7b7, #059669); }
+.dark .bar-gold { background: #fbbf24; }
+.dark .bar-silver { background: #64748b; }
+.dark .bar-bronze { background: #fb923c; }
+.dark .bar-default { background: #7b9cff; }
 </style>

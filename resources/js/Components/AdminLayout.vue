@@ -1,7 +1,7 @@
 <template>
-  <div class="flex min-h-screen bg-surface-secondary text-text-primary antialiased selection:bg-emerald-500/20">
+  <div class="flex min-h-screen dash-mesh text-text-primary antialiased selection:bg-[var(--dash-accent)]/20">
     <div class="pointer-events-none fixed inset-0 z-0" aria-hidden="true">
-      <div class="absolute -top-32 left-1/4 h-72 w-72 rounded-full bg-emerald-500/[0.07] blur-3xl" />
+      <div class="absolute -top-32 left-1/4 h-72 w-72 rounded-full bg-[var(--dash-accent)]/[0.07] blur-3xl" />
       <div class="absolute top-1/3 -right-24 h-80 w-80 rounded-full bg-teal-500/[0.07] blur-3xl" />
     </div>
     <!-- Mobile backdrop -->
@@ -27,11 +27,11 @@
         </button>
         <router-link to="/dashboard" class="group flex items-center gap-2.5 min-w-0 flex-1">
           <AppLogo :size="34" />
-          <div class="min-w-0 overflow-hidden transition-all duration-200" :class="sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'">
+          <div class="min-w-0 overflow-hidden transition-[width,opacity] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]" :class="sidebarCollapsed ? 'lg:w-0 lg:opacity-0' : 'w-auto opacity-100'">
             <div class="whitespace-nowrap">
-              <p class="text-[13px] font-black tracking-tight text-sidebar-text truncate group-hover:text-emerald-600 transition-colors">{{ abbreviatedName }}</p>
+              <p class="text-[13px] font-black tracking-tight text-sidebar-text truncate group-hover:text-[var(--dash-accent)] transition-colors">{{ abbreviatedName }}</p>
               <p class="text-[9px] font-semibold text-sidebar-text-secondary truncate leading-tight">{{ companyName }}</p>
-              <p v-if="companyPlan" class="mt-0.5 inline-flex items-center gap-1 text-[9px] font-black text-emerald-600 truncate tracking-wider bg-emerald-500/10 border border-emerald-500/20 rounded-full px-1.5 py-px">
+              <p v-if="companyPlan" class="mt-0.5 inline-flex items-center gap-1 text-[9px] font-black text-[var(--dash-accent)] truncate tracking-wider bg-[var(--dash-accent)]/10 border border-[var(--dash-accent)]/20 rounded-full px-1.5 py-px">
                 <svg class="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                 </svg>
@@ -42,7 +42,7 @@
         </router-link>
         <button
           @click="sidebarCollapsed = !sidebarCollapsed"
-          class="hidden lg:flex items-center justify-center w-6 h-6 rounded-md text-sidebar-text-secondary hover:text-sidebar-text hover:bg-sidebar-surface-hover border border-transparent hover:border-sidebar-border/80 active:scale-95 transition-all"
+          class="hidden lg:flex items-center justify-center w-6 h-6 rounded-md text-sidebar-text-secondary hover:text-sidebar-text hover:bg-sidebar-surface-hover border border-transparent hover:border-sidebar-border/80 active:scale-95 transition-[color,background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
           :class="{ 'rotate-180': sidebarCollapsed }"
           :title="$t('header.collapse')"
           :aria-label="$t('header.collapse')"
@@ -54,12 +54,12 @@
       </div>
 
       <!-- Navigation links (Scrollable sans barre visible) -->
-      <nav ref="navRef" data-tour="navigation" class="flex-1 px-2.5 py-2.5 overflow-y-auto overflow-x-hidden no-scrollbar">
-        <div class="space-y-3">
+      <nav ref="navRef" data-tour="navigation" class="flex-1 px-2.5 py-2 pb-4 overflow-y-auto overflow-x-hidden no-scrollbar">
+        <div class="space-y-1.5 pb-6">
           <template v-for="item in navItems" :key="item.name || item.key">
             <p
               v-if="item.divider"
-              class="px-2 pt-1 text-[9.5px] font-extrabold tracking-[0.14em] text-sidebar-text-secondary/60 uppercase transition-all select-none"
+              class="px-2 pt-0.5 text-[9.5px] font-extrabold tracking-[0.14em] text-sidebar-text-secondary/60 uppercase transition-[color,opacity] duration-150 select-none"
               :class="sidebarCollapsed ? 'lg:text-center lg:px-0' : ''"
             >
               {{ sidebarCollapsed ? '·' : (item.key ? $t(item.key) : item.label) }}
@@ -89,10 +89,10 @@
               </span>
               <span
                 v-if="item.badge"
-                class="shrink-0 transition-all"
+                class="shrink-0 transition-[opacity,transform] duration-150"
                 :class="sidebarCollapsed ? 'lg:hidden' : ''"
               >
-                <span class="px-1.5 py-0.5 text-[9px] font-black rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 whitespace-nowrap shadow-2xs">
+                <span class="px-1.5 py-0.5 text-[9px] font-black rounded-full bg-[var(--dash-accent)]/15 text-[var(--dash-accent)] border border-[var(--dash-accent)]/25 whitespace-nowrap shadow-2xs">
                   {{ item.badge }}
                 </span>
               </span>
@@ -104,15 +104,15 @@
       <!-- Bottom Profile -->
       <div class="p-2.5 border-t border-sidebar-border/80 bg-sidebar-surface/70">
         <div
-          class="flex items-center gap-2 p-1.5 rounded-lg bg-sidebar-surface-hover/60 border border-sidebar-border/70 transition-all"
+          class="flex items-center gap-2 p-1.5 rounded-lg bg-sidebar-surface-hover/60 border border-sidebar-border/70 transition-[background-color,border-color,padding] duration-150"
           :class="sidebarCollapsed ? 'lg:justify-center lg:p-1' : ''"
         >
-          <span class="flex items-center justify-center w-7 h-7 rounded-md bg-gradient-to-br from-emerald-400 to-teal-600 text-white text-[11px] font-black shrink-0 shadow-sm shadow-emerald-500/20">
+          <span class="flex items-center justify-center w-7 h-7 rounded-md bg-[var(--dash-accent)] text-white text-[11px] font-black shrink-0 shadow-sm shadow-[var(--dash-accent)]/20">
             {{ userInitial }}
           </span>
           <div class="min-w-0 flex-1 leading-tight" :class="sidebarCollapsed ? 'lg:hidden' : ''">
             <p class="text-[11.5px] font-bold text-sidebar-text truncate">{{ userName || $t('header.administrator') }}</p>
-            <p v-if="roleLabel" class="text-[9px] font-extrabold text-emerald-600 dark:text-emerald-400 truncate tracking-wider uppercase">{{ roleLabel }}</p>
+            <p v-if="roleLabel" class="text-[9px] font-extrabold text-[var(--dash-accent)] truncate tracking-wider uppercase">{{ roleLabel }}</p>
           </div>
         </div>
       </div>
@@ -132,204 +132,177 @@
     <!-- Main area -->
     <div class="relative z-10 flex flex-col flex-1 min-w-0 min-h-screen transition-[margin] duration-200 ease-out" :class="sidebarCollapsed ? 'lg:ml-[68px]' : 'lg:ml-[240px]'">
       <!-- Top navbar -->
-      <header class="sticky top-0 z-30 border-b border-border bg-surface/75 backdrop-blur-xl">
-        <div class="flex items-center gap-2.5 h-[68px] px-4 lg:px-8 max-w-[1440px] mx-auto w-full">
-        <button @click="sidebarOpen = true" class="flex lg:hidden items-center justify-center w-10 h-10 shrink-0 rounded-xl border border-border bg-surface text-text-secondary shadow-sm active:scale-95 transition">
-          <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
-          </svg>
-        </button>
-
-        <div class="flex items-center gap-1 sm:gap-2 ml-auto min-w-0 flex-nowrap">
-          <!-- Quick Create Action -->
-          <div class="relative" v-click-outside="() => quickCreateOpen = false">
-            <button
-              data-tour="quick-create"
-              v-if="can('create_invoice') || can('access_pos') || can('create_product') || can('create_customer')"
-              @click="quickCreateOpen = !quickCreateOpen"
-              :aria-expanded="quickCreateOpen"
-              aria-controls="quick-create-menu"
-              class="inline-flex items-center gap-1 px-2.5 sm:px-4 py-2 text-[12px] sm:text-[13px] font-extrabold text-white bg-gradient-to-br from-emerald-500 to-teal-600 rounded-2xl shadow-lg shadow-emerald-500/25 hover:shadow-xl hover:-translate-y-px active:scale-[0.98] transition-all shrink-0"
-            >
-              <PlusIcon class="w-4 h-4" />
-              <span class="hidden sm:inline">{{ $t('header.new') }}</span>
-            </button>
-            <div
-              v-if="quickCreateOpen"
-              id="quick-create-menu"
-              class="fixed right-2 top-[72px] z-50 mt-2 w-[min(15rem,calc(100vw-1rem))] max-h-[calc(100dvh-5rem)] overflow-y-auto bg-surface border border-border/70 rounded-2xl shadow-xl shadow-neutral-950/5 p-1.5 dropdown-in-enter-active sm:absolute sm:right-0 sm:top-full sm:mt-2 sm:w-60 sm:max-h-[calc(100vh-5rem)]"
-            >
-              <div class="px-3 py-2 text-[10px] font-extrabold text-text-tertiary uppercase tracking-[0.14em]">
-                {{ $t('header.quick_create') }}
-              </div>
-              <router-link
-                v-if="can('create_invoice')"
-                to="/invoices/create"
-                @click="quickCreateOpen = false"
-                class="flex items-center gap-3 px-3 py-2.5 text-[13px] font-bold text-text-primary hover:bg-emerald-500/[0.07] rounded-xl transition-colors"
-              >
-                <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-emerald-500/10 text-emerald-600"><DocumentTextIcon class="w-4 h-4" /></span>
-                {{ $t('header.new_invoice') }}
-              </router-link>
-              <router-link
-                v-if="can('access_pos')"
-                to="/pos"
-                @click="quickCreateOpen = false"
-                class="flex items-center gap-3 px-3 py-2.5 text-[13px] font-bold text-text-primary hover:bg-emerald-500/[0.07] rounded-xl transition-colors"
-              >
-                <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600"><ComputerDesktopIcon class="w-4 h-4" /></span>
-                {{ $t('header.pos') }}
-              </router-link>
-              <router-link
-                v-if="can('create_product')"
-                to="/products/create"
-                @click="quickCreateOpen = false"
-                class="flex items-center gap-3 px-3 py-2.5 text-[13px] font-bold text-text-primary hover:bg-blue-500/[0.07] rounded-xl transition-colors"
-              >
-                <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-blue-500/10 text-blue-600"><CubeIcon class="w-4 h-4" /></span>
-                {{ $t('header.new_product') }}
-              </router-link>
-              <router-link
-                v-if="can('create_customer')"
-                to="/customers/create"
-                @click="quickCreateOpen = false"
-                class="flex items-center gap-3 px-3 py-2.5 text-[13px] font-bold text-text-primary hover:bg-violet-500/[0.07] rounded-xl transition-colors"
-              >
-                <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-violet-500/10 text-violet-600"><UsersIcon class="w-4 h-4" /></span>
-                {{ $t('header.new_customer') }}
-              </router-link>
-            </div>
-          </div>
-
-          <!-- Global search (repliable) -->
-          <div
-            data-tour="search"
-            class="relative h-10 flex items-center transition-all duration-300 ease-out"
-            :class="searchOpen ? 'w-52 xl:w-64' : 'w-10'"
-            v-click-outside="() => { if (!searchJustOpened) searchOpen = false }"
+      <header class="sticky top-0 z-30 border-b border-border/60 bg-surface/80 backdrop-blur-xl">
+        <div class="flex items-center h-14 px-4 lg:px-6 w-full gap-3">
+          <button
+            @click="sidebarOpen = true"
+            class="flex lg:hidden items-center justify-center w-9 h-9 -ml-1.5 shrink-0 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-tertiary transition-colors"
+            :aria-label="$t('header.open_navigation')"
           >
-            <div
-              v-if="searchOpen"
-              class="absolute inset-0 flex items-center pl-2.5 pr-2 rounded-2xl border border-emerald-400/50 bg-surface-secondary/70 focus-within:border-emerald-500/60 focus-within:ring-4 focus-within:ring-emerald-500/10 transition-all duration-300 ease-out shadow-sm"
-            >
-              <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-              </svg>
-              <input
-                ref="searchInput"
-                v-model="searchQuery"
-                type="text"
-                :placeholder="$t('header.search_placeholder')"
-                class="flex-1 min-w-0 py-2 text-sm font-semibold bg-transparent border-0 outline-none text-text-primary placeholder:text-text-tertiary placeholder:font-normal"
-              />
-              <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded-md bg-surface border border-border text-[10px] font-bold text-text-tertiary">ESC</kbd>
+            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25h16.5" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-1 ml-auto min-w-0">
+            <!-- Quick create -->
+            <div class="relative" v-click-outside="() => quickCreateOpen = false">
+              <button
+                data-tour="quick-create"
+                v-if="can('create_invoice') || can('access_pos') || can('create_product') || can('create_customer')"
+                @click="quickCreateOpen = !quickCreateOpen"
+                :aria-expanded="quickCreateOpen"
+                aria-controls="quick-create-menu"
+                class="inline-flex items-center gap-1.5 h-8 px-2.5 sm:px-3 text-[13px] font-medium text-white bg-[var(--dash-accent)] rounded-lg hover:opacity-90 active:opacity-80 transition-opacity shrink-0"
+              >
+                <PlusIcon class="w-4 h-4" />
+                <span class="hidden sm:inline">{{ $t('header.new') }}</span>
+              </button>
+              <div
+                v-if="quickCreateOpen"
+                id="quick-create-menu"
+                class="absolute right-0 top-full z-50 mt-2 w-52 bg-surface border border-border/70 rounded-xl shadow-lg shadow-neutral-950/[0.04] p-1 dropdown-in-enter-active"
+              >
+                <router-link
+                  v-if="can('create_invoice')"
+                  to="/invoices/create"
+                  @click="quickCreateOpen = false"
+                  class="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                >
+                  <DocumentTextIcon class="w-4 h-4 text-text-tertiary" />
+                  {{ $t('header.new_invoice') }}
+                </router-link>
+                <router-link
+                  v-if="can('access_pos')"
+                  to="/pos"
+                  @click="quickCreateOpen = false"
+                  class="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                >
+                  <ComputerDesktopIcon class="w-4 h-4 text-text-tertiary" />
+                  {{ $t('header.pos') }}
+                </router-link>
+                <router-link
+                  v-if="can('create_product')"
+                  to="/products/create"
+                  @click="quickCreateOpen = false"
+                  class="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                >
+                  <CubeIcon class="w-4 h-4 text-text-tertiary" />
+                  {{ $t('header.new_product') }}
+                </router-link>
+                <router-link
+                  v-if="can('create_customer')"
+                  to="/customers/create"
+                  @click="quickCreateOpen = false"
+                  class="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                >
+                  <UsersIcon class="w-4 h-4 text-text-tertiary" />
+                  {{ $t('header.new_customer') }}
+                </router-link>
+              </div>
             </div>
 
-            <button
-              v-if="!searchOpen"
-              @click="openSearch"
-              :aria-label="$t('header.search_placeholder')"
-              class="absolute inset-0 flex items-center justify-center w-10 h-10 rounded-xl border border-border bg-surface-secondary/70 text-text-tertiary hover:border-emerald-400/50 hover:text-emerald-600 transition-all duration-300 ease-out shadow-sm"
+            <!-- Search -->
+            <div
+              data-tour="search"
+              class="relative h-9 flex items-center transition-[width] duration-200 ease-out"
+              :class="searchOpen ? 'w-52 xl:w-64' : 'w-9'"
+              v-click-outside="() => { if (!searchJustOpened) searchOpen = false }"
             >
-              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-              </svg>
-            </button>
+              <div
+                v-if="searchOpen"
+                class="absolute inset-0 flex items-center pl-2.5 pr-2 rounded-lg border border-border bg-surface focus-within:border-[var(--dash-accent)]/50 focus-within:ring-2 focus-within:ring-[var(--dash-accent)]/10 transition-[border-color,box-shadow] duration-150"
+              >
+                <svg class="w-4 h-4 text-text-tertiary shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+                <input
+                  ref="searchInput"
+                  v-model="searchQuery"
+                  type="text"
+                  :placeholder="$t('header.search_placeholder')"
+                  class="flex-1 min-w-0 px-2 py-1.5 text-[13px] bg-transparent border-0 outline-none text-text-primary placeholder:text-text-tertiary"
+                />
+                <kbd class="hidden lg:inline-flex items-center px-1.5 py-0.5 rounded border border-border/70 text-[10px] font-medium text-text-tertiary">ESC</kbd>
+              </div>
 
-            <div v-if="searchOpen" class="absolute top-full right-0 mt-2 w-72 sm:w-80 z-50">
-              <div class="rounded-2xl border border-border/70 bg-surface shadow-xl shadow-neutral-950/10 overflow-hidden">
-                <div v-if="searchQuery.trim().length >= 2" class="max-h-72 overflow-y-auto p-1.5">
-                  <div v-if="searchResults.length" class="space-y-0.5">
-                    <div v-for="r in searchResults" :key="r.url" @click="navigateToSearch(r)" class="group flex items-center gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-150 hover:bg-emerald-500/[0.06]">
-                      <span class="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-500/10 text-emerald-600 shrink-0"><component :is="r.icon" class="w-4 h-4" /></span>
-                      <div class="min-w-0 flex-1">
-                        <p class="text-sm font-extrabold text-text-primary truncate">{{ r.title }}</p>
-                        <p class="text-xs font-medium text-text-tertiary truncate">{{ r.subtitle }}</p>
+              <button
+                v-if="!searchOpen"
+                @click="openSearch"
+                :aria-label="$t('header.search_placeholder')"
+                class="absolute inset-0 flex items-center justify-center w-9 h-9 rounded-lg text-text-secondary hover:text-text-primary hover:bg-surface-tertiary transition-colors"
+              >
+                <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                </svg>
+              </button>
+
+              <div v-if="searchOpen" class="absolute top-full right-0 mt-2 w-72 sm:w-80 z-50">
+                <div class="rounded-xl border border-border/70 bg-surface shadow-lg shadow-neutral-950/[0.04] overflow-hidden">
+                  <div v-if="searchQuery.trim().length >= 2" class="max-h-72 overflow-y-auto p-1">
+                    <div v-if="searchResults.length" class="space-y-px">
+                      <div
+                        v-for="r in searchResults"
+                        :key="r.url"
+                        @click="navigateToSearch(r)"
+                        class="flex items-center gap-2.5 px-2.5 py-2 rounded-lg cursor-pointer hover:bg-surface-tertiary transition-colors"
+                      >
+                        <component :is="r.icon" class="w-4 h-4 text-text-tertiary shrink-0" />
+                        <div class="min-w-0 flex-1">
+                          <p class="text-[13px] font-medium text-text-primary truncate">{{ r.title }}</p>
+                          <p class="text-xs text-text-tertiary truncate">{{ r.subtitle }}</p>
+                        </div>
                       </div>
                     </div>
+                    <div v-else class="py-6 text-center text-[13px] text-text-tertiary">{{ $t('header.no_results_for', { q: searchQuery }) }}</div>
                   </div>
-                  <div v-else class="py-6 text-center text-sm font-semibold text-text-tertiary">{{ $t('header.no_results_for', { q: searchQuery }) }}</div>
                 </div>
               </div>
             </div>
-          </div>
 
-          <LanguageSwitcher />
-          <ThemeToggle />
+            <LanguageSwitcher />
+            <ThemeToggle />
 
-          <!-- Help & guided tour -->
-          <div class="relative" v-click-outside="() => helpOpen = false">
-            <button
-              data-tour="help"
-              type="button"
-              @click="helpOpen = !helpOpen"
-              :aria-expanded="helpOpen"
-              aria-controls="help-menu"
-              :aria-label="$t('appTour.help')"
-              :title="$t('appTour.help')"
-              class="flex items-center justify-center w-10 h-10 rounded-xl border border-border bg-surface text-text-secondary hover:border-emerald-400/50 hover:text-emerald-600 shadow-sm active:scale-95 transition"
-            >
-              <QuestionMarkCircleIcon class="w-5 h-5" />
-            </button>
-            <div
-              v-if="helpOpen"
-              id="help-menu"
-              class="absolute right-0 z-50 mt-2 w-[min(18rem,calc(100vw-1rem))] bg-surface border border-border/70 rounded-2xl shadow-xl shadow-neutral-950/5 p-1.5 dropdown-in-enter-active"
-            >
-              <div class="px-3 py-2.5 border-b border-border/60">
-                <p class="text-sm font-extrabold text-text-primary">{{ $t('appTour.help_title') }}</p>
-                <p class="mt-0.5 text-xs font-medium text-text-tertiary">{{ $t('appTour.help_description') }}</p>
-              </div>
+            <!-- User menu -->
+            <div class="relative ml-1" v-click-outside="() => dropdownOpen = false">
               <button
-                type="button"
-                class="mt-1 flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-text-secondary hover:bg-emerald-500/[0.07] hover:text-emerald-700 dark:hover:text-emerald-400 transition-colors"
-                @click="restartTour"
+                @click="dropdownOpen = !dropdownOpen"
+                data-tour="profile"
+                :aria-label="userName || $t('header.administrator')"
+                class="flex items-center justify-center w-9 h-9 rounded-lg hover:bg-surface-tertiary transition-colors"
               >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5v5.25h5.25M19.5 19.5v-5.25h-5.25M5.7 9.75a7.5 7.5 0 0112.6-2.4l1.2 2.4m-1.2 4.5a7.5 7.5 0 01-12.6 2.4l-1.2-2.4" />
-                </svg>
-                {{ $t('appTour.restart') }}
+                <span class="flex items-center justify-center w-7 h-7 rounded-full bg-[var(--dash-accent)] text-white text-xs font-semibold">{{ userInitial }}</span>
               </button>
-            </div>
-          </div>
-
-          <!-- User dropdown -->
-          <div class="relative" v-click-outside="() => dropdownOpen = false">
-            <button
-              @click="dropdownOpen = !dropdownOpen"
-              data-tour="profile"
-              class="flex items-center gap-2 pl-1.5 pr-2.5 py-1.5 rounded-2xl border border-border bg-surface shadow-sm hover:border-emerald-400/40 hover:shadow-md active:scale-[0.98] transition-all"
-            >
-              <span class="flex items-center justify-center w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white text-sm font-extrabold shadow shrink-0">{{ userInitial }}</span>
-              <span class="hidden sm:inline text-text-primary text-[13px] font-bold max-w-[100px] truncate">{{ userName }}</span>
-              <svg class="w-4 h-4 text-text-tertiary transition-transform" :class="{ 'rotate-180': dropdownOpen }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-              </svg>
-            </button>
-            <div v-if="dropdownOpen" class="absolute right-0 z-50 mt-2 w-60 bg-surface border border-border/70 rounded-2xl shadow-xl shadow-neutral-950/5 p-1.5 dropdown-in-enter-active">
-              <div class="px-4 py-3 border-b border-border">
-                <p class="text-sm font-semibold text-text-primary truncate">{{ userName }}</p>
-                <p class="text-xs text-text-tertiary truncate mt-0.5">{{ userEmail }}</p>
-              </div>
-              <button
-                type="button"
-                class="flex w-full items-center gap-2.5 rounded-xl px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-tertiary"
-                @click.stop="restartTour"
-              >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5v5.25h5.25M19.5 19.5v-5.25h-5.25M5.7 9.75a7.5 7.5 0 0112.6-2.4l1.2 2.4m-1.2 4.5a7.5 7.5 0 01-12.6 2.4l-1.2-2.4" />
-                </svg>
-                {{ $t('appTour.restart') }}
-              </button>
-              <router-link v-if="can('manage_settings')" to="/settings" class="flex items-center gap-2.5 px-4 py-2.5 text-sm text-text-secondary hover:bg-surface-tertiary">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <div v-if="dropdownOpen" class="absolute right-0 z-50 mt-2 w-56 bg-surface border border-border/70 rounded-xl shadow-lg shadow-neutral-950/[0.04] p-1 dropdown-in-enter-active">
+                <div class="px-3 py-2.5 mb-1 border-b border-border/60">
+                  <p class="text-[13px] font-medium text-text-primary truncate">{{ userName }}</p>
+                  <p class="text-xs text-text-tertiary truncate mt-0.5">{{ userEmail }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="flex w-full items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                  @click.stop="restartTour"
+                >
+                  <svg class="w-4 h-4 text-text-tertiary" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 4.5v5.25h5.25M19.5 19.5v-5.25h-5.25M5.7 9.75a7.5 7.5 0 0112.6-2.4l1.2 2.4m-1.2 4.5a7.5 7.5 0 01-12.6 2.4l-1.2-2.4" />
+                  </svg>
+                  {{ $t('appTour.restart') }}
+                </button>
+                <router-link
+                  v-if="can('manage_settings')"
+                  to="/settings"
+                  @click="dropdownOpen = false"
+                  class="flex items-center gap-2.5 px-2.5 py-2 text-[13px] text-text-secondary hover:text-text-primary hover:bg-surface-tertiary rounded-lg transition-colors"
+                >
+                  <svg class="w-4 h-4 text-text-tertiary" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   </svg>
                   {{ $t('nav.settings') }}
                 </router-link>
-                <button @click="logout" class="flex items-center gap-2.5 w-full px-3 py-2.5 text-sm font-semibold text-left text-rose-600 hover:bg-rose-500/10 rounded-xl transition">
-                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <div class="my-1 border-t border-border/60" />
+                <button @click="logout" class="flex items-center gap-2.5 w-full px-2.5 py-2 text-[13px] text-rose-600 hover:bg-rose-500/[0.08] rounded-lg transition-colors">
+                  <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15m3 0l3-3m0 0l-3-3m3 3H9" />
                   </svg>
                   {{ $t('common.logout') }}
@@ -341,17 +314,17 @@
       </header>
 
       <!-- Trial banner -->
-      <div v-if="trialDaysLeft !== null" class="px-4 lg:px-8 pt-4 max-w-[1440px] mx-auto w-full">
+      <div v-if="trialDaysLeft !== null" class="px-4 lg:px-6 pt-4 w-full">
         <div class="flex flex-col sm:flex-row sm:items-center gap-2.5 px-4 py-3 rounded-[1.25rem] border shadow-sm"
-          :class="trialDaysLeft <= 3 ? 'bg-amber-500/[0.08] border-amber-500/25' : 'bg-emerald-500/[0.07] border-emerald-500/20'">
+          :class="trialDaysLeft <= 3 ? 'bg-amber-500/[0.08] border-amber-500/25' : 'bg-[var(--dash-accent)]/[0.07] border-[var(--dash-accent)]/20'">
           <span class="flex items-center justify-center w-9 h-9 rounded-2xl shrink-0"
-            :class="trialDaysLeft <= 3 ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25' : 'bg-emerald-500 text-white shadow-md shadow-emerald-500/25'">
+            :class="trialDaysLeft <= 3 ? 'bg-amber-500 text-white shadow-md shadow-amber-500/25' : 'bg-[var(--dash-accent)] text-white shadow-md shadow-[var(--dash-accent)]/25'">
             <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
           </span>
-          <p class="text-[13px] font-bold flex-1" :class="trialDaysLeft <= 3 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'">
+          <p class="text-sm font-bold flex-1" :class="trialDaysLeft <= 3 ? 'text-amber-700 dark:text-amber-400' : 'text-[var(--dash-accent)]'">
             {{ $t('subscription.trial_banner', { n: trialDaysLeft }) }}
           </p>
-          <router-link to="/settings/subscription" class="inline-flex items-center justify-center gap-1 px-4 py-2 rounded-2xl text-xs font-extrabold text-white bg-neutral-900 hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 active:scale-[0.98] transition shrink-0">
+          <router-link to="/settings/subscription" class="inline-flex items-center justify-center gap-1 px-4 py-2 rounded-2xl text-xs font-extrabold text-white bg-neutral-900 hover:bg-neutral-700 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200 active:scale-[0.97] transition-[transform,background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] shrink-0">
             {{ $t('subscription.view_subscription') }} →
           </router-link>
         </div>
@@ -359,10 +332,10 @@
 
       <!-- Content -->
       <div class="flex-1 w-full">
-        <div class="px-4 lg:px-8 pt-5 lg:pt-7 max-w-[1440px] mx-auto w-full">
+        <div class="px-4 lg:px-6 pt-5 lg:pt-7 w-full">
           <slot name="header" />
         </div>
-        <main class="px-4 lg:px-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 max-w-[1440px] mx-auto w-full">
+        <main class="px-4 lg:px-6 pb-[max(2rem,env(safe-area-inset-bottom))] pt-4 w-full">
           <slot />
         </main>
       </div>
@@ -386,7 +359,7 @@ import {
   BanknotesIcon, TagIcon, BuildingStorefrontIcon, ScaleIcon,
   CalendarDaysIcon, BriefcaseIcon, ShoppingCartIcon,
   ArrowUturnLeftIcon, Cog6ToothIcon, ClockIcon, CurrencyDollarIcon, BuildingOfficeIcon,
-  PlusIcon, QuestionMarkCircleIcon,
+  PlusIcon,
 } from '@heroicons/vue/24/outline'
 
 const router = useRouter()
@@ -398,7 +371,6 @@ const navRef = ref(null)
 const linkRefs = ref([])
 const sidebarCollapsed = ref(localStorage.getItem('sidebarCollapsed') !== 'false')
 const dropdownOpen = ref(false)
-const helpOpen = ref(false)
 const quickCreateOpen = ref(false)
 const tooltip = ref({ text: '', x: 0, y: 0 })
 const searchOpen = ref(false)
@@ -415,6 +387,7 @@ const companyPlan = ref(null)
 const companyStatus = ref('')
 const companyTrialEndsAt = ref(null)
 const isSuperAdmin = ref(false)
+let isUnmounted = false
 
 const trialDaysLeft = computed(() => {
   if (companyStatus.value !== 'trial' || !companyTrialEndsAt.value) return null
@@ -425,6 +398,7 @@ const trialDaysLeft = computed(() => {
 
 async function refreshCompany() {
   const { data } = await axios.get('/company')
+  if (isUnmounted) return
   const c = data.data ?? data
   const name = c.company_name || c.name || ''
   companyName.value = name
@@ -444,14 +418,14 @@ async function refreshCompany() {
 watch(sidebarCollapsed, (v) => localStorage.setItem('sidebarCollapsed', v))
 watch(searchOpen, (v) => { if (v) nextTick(() => searchInput.value?.focus()) })
 watch(() => route.fullPath, () => {
+  if (isUnmounted) return
   sidebarOpen.value = false
   dropdownOpen.value = false
-  helpOpen.value = false
   quickCreateOpen.value = false
   searchOpen.value = false
   // Scroll active nav item into view
   nextTick(() => {
-    if (!navRef.value) return
+    if (isUnmounted || !navRef.value) return
     const active = navRef.value.querySelector('.sidebar-link--active, [aria-current="page"]')
     if (active) {
       active.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
@@ -468,7 +442,6 @@ function onGlobalKeydown(e) {
     searchOpen.value = false
     sidebarOpen.value = false
     dropdownOpen.value = false
-    helpOpen.value = false
     quickCreateOpen.value = false
   }
 }
@@ -479,6 +452,7 @@ onMounted(() => {
   window.addEventListener(TOUR_USER_UPDATED_EVENT, syncUserFromCache)
 })
 onBeforeUnmount(() => {
+  isUnmounted = true
   document.removeEventListener('keydown', onGlobalKeydown)
   window.removeEventListener(TOUR_SIDEBAR_EVENT, onTourSidebar)
   window.removeEventListener(TOUR_USER_UPDATED_EVENT, syncUserFromCache)
@@ -495,7 +469,7 @@ const roleLabel = computed(() => {
 
 const abbreviatedName = computed(() => {
   const words = companyName.value.trim().split(/\s+/)
-  if (words.length <= 1) return companyName.value || 'FactureStock'
+  if (words.length <= 1) return companyName.value || 'Gestio'
   return words.map(w => w.charAt(0).toUpperCase()).join('')
 })
 
@@ -516,7 +490,7 @@ const allNavItems = [
   { divider: true, key: 'nav.finance', label: 'Finance' },
   { label: 'Paiements', to: '/payments', icon: CreditCardIcon, key: 'nav.payments', permission: 'view_payment' },
   { label: 'Dépenses', to: '/expenses', icon: BanknotesIcon, key: 'nav.expenses', permission: 'view_expenses' },
-  { label: 'Comptabilité', to: '/payroll', icon: BanknotesIcon, key: 'nav.payroll', permission: 'view_expenses' },
+  { label: 'Paie & employés', to: '/payroll', icon: BanknotesIcon, key: 'nav.payroll', permission: 'view_expenses' },
   { label: 'Capital', to: '/capital', icon: CurrencyDollarIcon, key: 'nav.capital', permission: 'view_capital' },
   { divider: true, key: 'nav.management', label: 'Gestion' },
   { label: 'Stock', to: '/stock', icon: ArchiveBoxIcon, key: 'nav.stock', permission: 'view_stock' },
@@ -550,7 +524,6 @@ function onTourSidebar(event) {
 
 function restartTour() {
   dropdownOpen.value = false
-  helpOpen.value = false
   requestTourRestart()
 }
 

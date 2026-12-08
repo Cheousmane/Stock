@@ -2,9 +2,9 @@
   <div v-if="navigationInProgress" class="fixed top-0 left-0 right-0 h-[3px] z-[99999] pointer-events-none overflow-hidden">
     <div class="progress-track w-full h-full" />
   </div>
-  <router-view v-slot="{ Component }">
+  <router-view v-slot="{ Component, route: currentRoute }">
     <transition name="page" mode="out-in">
-      <component :is="Component" />
+      <component v-if="Component" :is="Component" :key="currentRoute.path" />
     </transition>
   </router-view>
   <TourHost />

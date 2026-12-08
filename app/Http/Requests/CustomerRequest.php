@@ -25,19 +25,21 @@ class CustomerRequest extends FormRequest
 
     public function rules(): array
     {
+        $isPatch = $this->isMethod('patch');
+
         return [
             'code' => ['nullable', 'string', 'max:50'],
-            'name' => ['required', 'string', 'max:255'],
+            'name' => $isPatch ? ['sometimes', 'string', 'max:255'] : ['required', 'string', 'max:255'],
             'email' => ['nullable', 'email', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'address' => ['nullable', 'string'],
+            'phone' => $isPatch ? ['sometimes', 'nullable', 'string', 'max:30'] : ['required', 'string', 'max:30'],
+            'address' => ['nullable', 'string', 'max:1000'],
             'city' => ['nullable', 'string', 'max:100'],
             'country' => ['nullable', 'string', 'max:100'],
             'tax_number' => ['nullable', 'string', 'max:50'],
             'registration_number' => ['nullable', 'string', 'max:50'],
             'credit_limit_xof' => ['nullable', 'integer', 'min:0'],
-            'notes' => ['nullable', 'string'],
-            'is_active' => ['boolean'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'is_active' => ['nullable', 'boolean'],
         ];
     }
 }

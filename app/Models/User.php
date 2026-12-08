@@ -45,6 +45,9 @@ class User extends Authenticatable
         'password',
         'remember_token',
         'google_id',
+        'two_factor_code',
+        'two_factor_secret',
+        'two_factor_recovery_codes',
     ];
 
     /**
@@ -74,6 +77,12 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'is_super_admin' => 'boolean',
             'is_active' => 'boolean',
+            'two_factor_enabled' => 'boolean',
+            'two_factor_expires_at' => 'datetime',
+            'two_factor_confirmed_at' => 'datetime',
+            // Stockage chiffré du secret TOTP et des codes de secours.
+            'two_factor_secret' => 'encrypted',
+            'two_factor_recovery_codes' => 'encrypted:array',
             'frozen_at' => 'datetime',
             'tour_completed_at' => 'datetime',
         ];

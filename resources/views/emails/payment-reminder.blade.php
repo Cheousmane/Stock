@@ -74,7 +74,7 @@
                     <td style="vertical-align:middle;">{{ $company?->name ?? config('app.name') }} — © {{ date('Y') }}</td>
                     <td style="vertical-align:middle;text-align:right;white-space:nowrap;">
                         <img src="{{ $message->embed(public_path('images/logo-mail.png')) }}" width="18" height="18" alt="" style="border-radius:4px;vertical-align:middle;">
-                        <span style="vertical-align:middle;">Propulsé par SIDIBE CORPORATE</span>
+                        <span style="vertical-align:middle;">Propulsé par Gestio</span>
                     </td>
                 </tr>
             </table>

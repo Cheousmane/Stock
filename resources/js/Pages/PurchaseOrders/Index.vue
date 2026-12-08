@@ -94,8 +94,8 @@
                 <button v-if="row.status !== 'received' && row.status !== 'cancelled'" @click="receivePurchaseOrder(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-text-primary hover:bg-surface-secondary transition-colors text-left">
                   <span class="text-text-tertiary"><CheckCircleIcon class="w-4 h-4" /></span>{{ $t('page.purchase_orders.receive') }}
                 </button>
-                <button v-if="row.status === 'received' && balanceDue(row) > 0" @click="openPayment(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-colors text-left">
-                  <span class="text-emerald-600 dark:text-emerald-400"><BanknotesIcon class="w-4 h-4" /></span>{{ $t('page.purchase_orders.pay') }}
+                <button v-if="row.status === 'received' && balanceDue(row) > 0" @click="openPayment(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-emerald-700 dark:text-[var(--dash-accent)] hover:bg-emerald-50 dark:hover:bg-[var(--dash-accent)]/10 transition-colors text-left">
+                  <span class="text-emerald-600 dark:text-[var(--dash-accent)]"><BanknotesIcon class="w-4 h-4" /></span>{{ $t('page.purchase_orders.pay') }}
                 </button>
                 <hr v-if="canDelete && row.status === 'draft'" class="my-1 border-border" />
                 <button v-if="canDelete && row.status === 'draft'" @click="confirmDelete(row)" class="flex items-center gap-2.5 w-full px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
@@ -160,6 +160,7 @@
 <script setup>
 import { ref, reactive, computed, onMounted, inject, onBeforeUnmount, watch } from 'vue';
 import axios from 'axios';
+import { usePersistedFilters } from '../../composables/usePersistedFilters';
 import { toastApiError } from '../../utils/api';
 import { useI18n } from 'vue-i18n';
 import AdminLayout from '../../Components/AdminLayout.vue';
@@ -199,6 +200,15 @@ const paymentForm = reactive({
   payment_date: new Date().toISOString().slice(0, 10),
 });
 let debounceTimer = null;
+let suppressFilterWatch = true;
+
+// Persistance des filtres de la liste.
+const { restore: restoreFilters, persist: persistFilters } = usePersistedFilters('purchaseorders.index', {
+  search, perPage,
+});
+restoreFilters();
+persistFilters();
+suppressFilterWatch = false;
 
 const canCreate = computed(() => {
   try { return JSON.parse(localStorage.getItem('user') || '{}').permissions?.includes('create_purchase_order'); } catch { return false; }
@@ -270,6 +280,7 @@ function resetFilters() {
 }
 
 watch([search, perPage], () => {
+  if (suppressFilterWatch) return;
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(fetchPurchaseOrders, 300);
 });

@@ -64,11 +64,18 @@ class CreateCreditNoteAction
     {
         $prefix = 'CN-' . now()->format('Y-m') . '-';
 
+        $prefixLength = strlen($prefix);
+        $driver = DB::connection()->getDriverName();
+        $sequenceExpr = match ($driver) {
+            'sqlite' => "CAST(substr(number, {$prefixLength} + 1) AS INTEGER)",
+            'pgsql' => "CAST(substring(number from " . ($prefixLength + 1) . ") AS INTEGER)",
+            default => "CAST(SUBSTRING_INDEX(number, '-', -1) AS UNSIGNED)",
+        };
         $lastSequence = DB::table('credit_notes')
             ->where('company_id', $companyId)
             ->where('number', 'like', $prefix . '%')
             ->lockForUpdate()
-            ->max(DB::raw('CAST(SUBSTRING_INDEX(number, \'-\', -1) AS UNSIGNED)'));
+            ->max(DB::raw($sequenceExpr));
 
         $next = ($lastSequence ?? 0) + 1;
 

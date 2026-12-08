@@ -170,7 +170,7 @@
           <div v-if="companyPlan" class="space-y-4 pt-4 border-t border-border">
             <div class="flex flex-wrap items-center justify-between gap-4 p-4 bg-surface-tertiary rounded-xl">
               <div class="flex items-center gap-4">
-                <div class="w-12 h-12 rounded-lg bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center">
+                <div class="w-12 h-12 rounded-lg bg-emerald-100 dark:bg-[var(--dash-accent)]/10 flex items-center justify-center">
                   <CheckCircleIcon class="w-6 h-6 text-emerald-600" />
                 </div>
                 <div>

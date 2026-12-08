@@ -46,6 +46,7 @@ class SecurityHeadersMiddleware
             "img-src 'self' data: blob: https:",
             "connect-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://accounts.google.com".($viteOrigin ? " {$viteOrigin}" : ''),
             "frame-src 'self' https://accounts.google.com",
+            "object-src 'none'",
             "frame-ancestors 'none'",
             "form-action 'self'",
             "base-uri 'self'",

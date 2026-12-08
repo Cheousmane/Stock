@@ -30,11 +30,12 @@
             </div>
             <div v-for="(line, index) in form.items" :key="index" class="p-3 rounded-2xl bg-surface-secondary/40 border border-border/60">
               <div class="pro-line-grid">
-                <select v-model="line.product_id" @change="selectProduct(index)" :aria-label="$t('page.stock.product')" class="pro-form-control font-semibold">
-                  <option value="">{{ $t('form.select') }}</option>
-                  <option v-for="p in products" :key="p.id" :value="p.id">{{ p.name }}</option>
-                  <option value="other">{{ $t('common.other') }}</option>
-                </select>
+                <BaseSelect
+                  v-model="line.product_id"
+                  :options="productLineOptions"
+                  :aria-label="$t('page.stock.product')"
+                  @change="selectProduct(index)"
+                />
                 <input v-if="line.product_id === 'other'" v-model="line.custom_name" type="text" :placeholder="$t('form.name')" :aria-label="$t('form.name')" class="pro-form-control" />
                 <input v-else v-model="line.description" type="text" :placeholder="$t('form.item_description')" :aria-label="$t('form.item_description')" class="pro-form-control" />
                 <input v-model.number="line.quantity" type="number" min="1" @input="calcLine(index)" :placeholder="$t('form.quantity')" :aria-label="$t('form.quantity')"
@@ -136,6 +137,11 @@ function onClose() {
 
 const suppliers = ref([]);
 const products = ref([]);
+const productLineOptions = computed(() => [
+  { value: '', label: t('form.select') },
+  ...products.value.map((p) => ({ value: p.id, label: p.name })),
+  { value: 'other', label: t('common.other') },
+]);
 const warehouses = ref([]);
 
 const form = reactive({

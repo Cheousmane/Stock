@@ -7,9 +7,8 @@
       <form @submit.prevent="submit" class="space-y-5">
         <BaseCard>
           <div class="space-y-4">
-            <BaseInput v-model="form.name" :label="$t('form.name')" required :error="errors.name?.[0] || ''" />
-            <BaseInput v-model="form.symbol" :label="$t('form.symbol')" required :error="errors.symbol?.[0] || ''" />
-            <BaseInput v-model.number="form.conversion_factor" type="number" :label="$t('form.conversion_factor')" min="0" step="0.0001" :error="errors.conversion_factor?.[0] || ''" />
+            <BaseInput v-model="form.name" :label="$t('form.name')" :placeholder="$t('page.units.name_placeholder')" required :error="errors.name?.[0] || ''" />
+            <BaseInput v-model="form.code" :label="$t('form.code')" :placeholder="$t('page.units.code_placeholder')" required :error="errors.code?.[0] || ''" />
           </div>
         </BaseCard>
 
@@ -41,7 +40,7 @@ const showToast = inject('showToast', (msg, type) => console.log('[toast]', type
 const isEdit = computed(() => !!route.params.id);
 const submitting = ref(false);
 const errors = reactive({});
-const form = reactive({ name: '', symbol: '', conversion_factor: 1 });
+const form = reactive({ name: '', code: '' });
 const open = ref(true);
 
 function onClose() {
@@ -55,8 +54,7 @@ onMounted(async () => {
     const { data } = await axios.get(`/units/${route.params.id}`);
     const item = data.data ?? data;
     form.name = item.name ?? '';
-    form.symbol = item.symbol ?? '';
-    form.conversion_factor = item.conversion_factor ?? 1;
+    form.code = item.code ?? '';
   } catch {
     showToast($t('page.units.load_error'), 'error');
     router.push({ name: 'Units' });

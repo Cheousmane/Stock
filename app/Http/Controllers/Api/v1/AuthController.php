@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Services\EmailVerificationService;
 use App\Services\GoogleTokenVerifier;
 use App\Services\SubscriptionService;
+use App\Services\TwoFactorService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -110,8 +111,8 @@ class AuthController extends Controller
             $subscriptions->startTrial($company);
         }
 
-        // Generate Sanctum API token
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // Génère un token API ; durée/abilities adaptées pour les super-admins.
+        $token = $this->issueToken($user);
 
         return response()->json([
             'user' => new UserResource($user->load('company', 'roles')),
@@ -214,6 +215,7 @@ class AuthController extends Controller
         GoogleTokenVerifier $verifier,
         GoogleAuthAction $auth,
         RegisterCompanyAction $register,
+        TwoFactorService $twoFactor,
     ): JsonResponse {
         $validated = $request->validate([
             'id_token' => ['required', 'string'],
@@ -254,13 +256,52 @@ class AuthController extends Controller
             $status = Response::HTTP_CREATED;
         }
 
-        $token = $user->createToken('auth_token')->plainTextToken;
+        // 2FA obligatoire pour les super-admins avant émission du token final.
+        if ($twoFactor->requiresChallenge($user)) {
+            try {
+                $twoFactor->sendCode($user);
+            } catch (\Throwable $e) {
+                Log::warning('Échec envoi 2FA super-admin', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+
+                return response()->json([
+                    'message' => 'Impossible d’envoyer le code 2FA. Réessayez plus tard.',
+                ], Response::HTTP_SERVICE_UNAVAILABLE);
+            }
+
+            $challengeToken = $user->createToken('2fa_challenge', ['two_factor:challenge'], now()->addMinutes(TwoFactorService::CODE_TTL_MINUTES))->plainTextToken;
+
+            return response()->json([
+                'requires_2fa' => true,
+                'challenge_token' => $challengeToken,
+                'message' => 'Code de vérification envoyé par e-mail.',
+            ], Response::HTTP_OK);
+        }
+
+        // Génère un token API ; durée/abilities adaptées pour les super-admins.
+        $token = $this->issueToken($user);
 
         return response()->json([
             'user' => new UserResource($user->load('company', 'roles')),
             'access_token' => $token,
             'token_type' => 'Bearer',
         ], $status);
+    }
+
+    /**
+     * Émet un token Sanctum adapté au profil.
+     * Les super-admins reçoivent un token court avec l'ability `admin:access`.
+     */
+    private function issueToken(User $user, bool $remember = false): string
+    {
+        if ($user->is_super_admin) {
+            $expiration = Carbon::now()->addMinutes((int) config('sanctum.admin_expiration', 120));
+
+            return $user->createToken('admin_token', ['admin:access'], $expiration)->plainTextToken;
+        }
+
+        $expiration = $remember ? Carbon::now()->addDays(30) : null;
+
+        return $user->createToken('auth_token', ['*'], $expiration)->plainTextToken;
     }
 
     /**
@@ -280,15 +321,35 @@ class AuthController extends Controller
     /**
      * Authenticate a user scoped by the active tenant.
      */
-    public function login(LoginRequest $request, LoginAction $action): JsonResponse
+    public function login(LoginRequest $request, LoginAction $action, TwoFactorService $twoFactor): JsonResponse
     {
         $dto = LoginDTO::fromRequest($request->validated());
 
         $user = $action->execute($dto);
 
-        // Generate Sanctum API token
-        $tokenExpiration = $dto->remember ? Carbon::now()->addDays(30) : null;
-        $token = $user->createToken('auth_token', ['*'], $tokenExpiration)->plainTextToken;
+        // 2FA obligatoire pour les super-admins : envoi d'un code OTP avant émission du token final.
+        if ($twoFactor->requiresChallenge($user)) {
+            try {
+                $twoFactor->sendCode($user);
+            } catch (\Throwable $e) {
+                Log::warning('Échec envoi 2FA super-admin', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+
+                return response()->json([
+                    'message' => 'Impossible d’envoyer le code 2FA. Réessayez plus tard.',
+                ], Response::HTTP_SERVICE_UNAVAILABLE);
+            }
+
+            $challengeToken = $user->createToken('2fa_challenge', ['two_factor:challenge'], now()->addMinutes(TwoFactorService::CODE_TTL_MINUTES))->plainTextToken;
+
+            return response()->json([
+                'requires_2fa' => true,
+                'challenge_token' => $challengeToken,
+                'message' => 'Code de vérification envoyé par e-mail.',
+            ], Response::HTTP_OK);
+        }
+
+        // Génère un token API ; durée/abilities adaptées pour les super-admins.
+        $token = $this->issueToken($user, $dto->remember);
 
         $user->loadMissing('company', 'roles', 'permissions');
 
@@ -297,6 +358,134 @@ class AuthController extends Controller
             'access_token' => $token,
             'token_type' => 'Bearer',
         ], Response::HTTP_OK);
+    }
+
+    /**
+     * Vérifie le code 2FA et émet le token admin final.
+     */
+    public function verifyTwoFactor(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $request->validate([
+            // Accepte TOTP (6 chiffres), OTP email (6 chiffres) ou code de secours.
+            'code' => ['required', 'string', 'min:6', 'max:20'],
+        ]);
+
+        $user = $request->user();
+        if (! $user || ! $user->currentAccessToken()?->can('two_factor:challenge')) {
+            abort(Response::HTTP_FORBIDDEN, 'Challenge 2FA invalide.');
+        }
+
+        if (! $twoFactor->verifyChallenge($user, (string) $request->input('code'))) {
+            throw ValidationException::withMessages([
+                'code' => ['Code 2FA invalide ou expiré.'],
+            ]);
+        }
+
+        // Révoque le token de challenge puis émet le token admin court.
+        $user->currentAccessToken()->delete();
+        $token = $this->issueToken($user);
+
+        return response()->json([
+            'user' => new UserResource($user->load('company', 'roles', 'permissions')),
+            'access_token' => $token,
+            'token_type' => 'Bearer',
+        ], Response::HTTP_OK);
+    }
+
+    /**
+     * Renvoie un code 2FA pour un challenge en cours.
+     */
+    public function resendTwoFactor(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->currentAccessToken()?->can('two_factor:challenge')) {
+            abort(Response::HTTP_FORBIDDEN, 'Challenge 2FA invalide.');
+        }
+
+        $twoFactor->sendCode($user);
+
+        return response()->json(['message' => 'Nouveau code 2FA envoyé.']);
+    }
+
+    /**
+     * Démarre la configuration TOTP pour un super-admin authentifié.
+     */
+    public function totpSetup(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $user = $request->user();
+        if (! $user || ! $user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Réservé aux super-admins.');
+        }
+
+        $secret = $twoFactor->beginTotpSetup($user);
+
+        return response()->json([
+            'secret' => $secret,
+            'otpauth_url' => $twoFactor->getOtpauthUri($user, $secret),
+        ]);
+    }
+
+    /**
+     * Confirme l'activation TOTP avec un code valide.
+     */
+    public function totpConfirm(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $request->validate(['code' => ['required', 'string', 'size:6']]);
+        $user = $request->user();
+        if (! $user || ! $user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Réservé aux super-admins.');
+        }
+
+        $codes = $twoFactor->confirmTotpSetup($user, (string) $request->input('code'));
+        if ($codes === []) {
+            throw ValidationException::withMessages(['code' => ['Code TOTP invalide ou configuration expirée.']]);
+        }
+
+        return response()->json([
+            'message' => 'TOTP activé.',
+            'recovery_codes' => $codes,
+        ]);
+    }
+
+    /**
+     * Désactive le TOTP (nécessite confirmation par mot de passe).
+     */
+    public function totpDisable(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $request->validate(['current_password' => ['required', 'string']]);
+        $user = $request->user();
+        if (! $user || ! $user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Réservé aux super-admins.');
+        }
+        if (! Hash::check((string) $request->input('current_password'), (string) $user->password)) {
+            abort(Response::HTTP_FORBIDDEN, 'Mot de passe invalide.');
+        }
+
+        $twoFactor->disableTotp($user);
+
+        return response()->json(['message' => 'TOTP désactivé.']);
+    }
+
+    /**
+     * Régénère les codes de secours (nécessite mot de passe).
+     */
+    public function totpRecoveryCodesRegenerate(Request $request, TwoFactorService $twoFactor): JsonResponse
+    {
+        $request->validate(['current_password' => ['required', 'string']]);
+        $user = $request->user();
+        if (! $user || ! $user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Réservé aux super-admins.');
+        }
+        if (! Hash::check((string) $request->input('current_password'), (string) $user->password)) {
+            abort(Response::HTTP_FORBIDDEN, 'Mot de passe invalide.');
+        }
+        if (! $twoFactor->hasTotpEnabled($user)) {
+            abort(Response::HTTP_UNPROCESSABLE_ENTITY, 'TOTP non activé.');
+        }
+
+        $codes = $twoFactor->regenerateRecoveryCodes($user);
+
+        return response()->json(['recovery_codes' => $codes]);
     }
 
     /**

@@ -33,7 +33,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-start gap-3">
               <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/25 flex items-center justify-center shrink-0">
-                <SparklesIcon class="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+                <SparklesIcon class="w-5 h-5 text-emerald-600 dark:text-[var(--dash-accent)]" />
               </div>
               <div>
                 <p class="font-extrabold text-text-primary">{{ $t('subscription.trial_active') }}</p>
@@ -54,7 +54,7 @@
             <div class="flex flex-wrap items-center justify-between gap-4 p-4 bg-surface-tertiary rounded-xl">
               <div class="flex items-center gap-4 min-w-0">
                 <div class="w-12 h-12 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center shrink-0">
-                  <ShieldCheckIcon class="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
+                  <ShieldCheckIcon class="w-6 h-6 text-emerald-600 dark:text-[var(--dash-accent)]" />
                 </div>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-2">
@@ -136,7 +136,7 @@
                   <p class="font-extrabold text-text-primary">{{ $t('subscription.admin_managed_title') }}</p>
                   <p class="text-xs text-text-secondary leading-relaxed mt-1">{{ $t('subscription.admin_managed_desc') }}</p>
                   <div class="mt-3 flex flex-wrap gap-2">
-                    <a href="https://wa.me/22394147375?text=Bonjour%2C%20je%20souhaite%20faire%20%C3%A9voluer%20mon%20abonnement%20SIDIBE%20CORPORATE." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition">
+                    <a href="https://wa.me/22394147375?text=Bonjour%2C%20je%20souhaite%20faire%20%C3%A9voluer%20mon%20abonnement%20Gestio%20CORPORATE." target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-emerald-700 dark:text-[var(--dash-accent)] bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 transition">
                       Chat WhatsApp
                     </a>
                     <a href="mailto:supportsidibecorporate@gmail.com?subject=Demande%20de%20changement%20de%20plan" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-400 bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/25 transition">

@@ -13,9 +13,9 @@ class PlanSeeder extends Seeder
     {
         $plans = [
             [
-                'name' => 'Free',
+                'name' => 'Découverte',
                 'slug' => 'free',
-                'description' => 'Pour les petites entreprises qui démarrent.',
+                'description' => 'Pour démarrer simplement.',
                 'stripe_price_id' => null,
                 'price_xof' => 0,
                 'currency' => 'XOF',
@@ -37,14 +37,13 @@ class PlanSeeder extends Seeder
             [
                 'name' => 'Simple',
                 'slug' => 'starter',
-                'description' => 'Pour les entreprises en croissance avec plus de besoins.',
+                'description' => 'Pour les entreprises en croissance.',
                 'stripe_price_id' => null,
-                'price_xof' => 15000,
+                'price_xof' => 4500,
                 'currency' => 'XOF',
                 'trial_days' => 14,
                 'features' => [
-                    'Tout le plan Free',
-                    'Jusqu\'à 10 utilisateurs',
+                    'Tout le plan Découverte',
                     'Transferts de stock',
                     'Bons de livraison',
                     'Devis',
@@ -63,15 +62,13 @@ class PlanSeeder extends Seeder
                 'slug' => 'pro',
                 'description' => 'Pour les entreprises établies à fort volume.',
                 'stripe_price_id' => null,
-                'price_xof' => 35000,
+                'price_xof' => 9000,
                 'currency' => 'XOF',
                 'trial_days' => 14,
                 'features' => [
-                    'Tout le plan Starter',
-                    'Jusqu\'à 20 utilisateurs',
-                    'Produits illimités',
-                    'Factures illimitées',
+                    'Tout le plan Simple',
                     'Multi-entrepôts',
+                    'Support prioritaire',
                 ],
                 'quotas' => [
                     'max_users' => 20,
@@ -83,20 +80,16 @@ class PlanSeeder extends Seeder
                 'sort' => 2,
             ],
             [
-                'name' => 'Enterprise',
+                'name' => 'Entreprise',
                 'slug' => 'enterprise',
-                'description' => 'Pour les grandes organisations avec des besoins spécifiques.',
+                'description' => 'Pour les grandes organisations.',
                 'stripe_price_id' => null,
-                'price_xof' => 100000,
+                'price_xof' => 15000,
                 'currency' => 'XOF',
                 'trial_days' => 14,
                 'features' => [
                     'Tout le plan Pro',
-                    'Utilisateurs illimités',
-                    'Produits illimités',
-                    'Factures illimitées',
-                    'Entrepôts illimités',
-                    'Support prioritaire',
+                    'Accompagnement dédié',
                 ],
                 'quotas' => [
                     'max_users' => -1,
@@ -110,7 +103,10 @@ class PlanSeeder extends Seeder
         ];
 
         foreach ($plans as $plan) {
-            Plan::firstOrCreate(['slug' => $plan['slug']], $plan);
+            Plan::query()->firstOrCreate(
+                ['slug' => $plan['slug']],
+                $plan,
+            );
         }
     }
 }

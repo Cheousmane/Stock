@@ -26,6 +26,7 @@ class CustomerResource extends JsonResource
             'balance_xof' => $this->balance_xof,
             'notes' => $this->notes,
             'is_active' => $this->is_active,
+            'last_invoice_at' => $this->last_invoice_at,
             'created_at' => $this->created_at?->toIso8601String(),
         ];
     }

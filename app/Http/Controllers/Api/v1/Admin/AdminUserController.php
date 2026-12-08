@@ -80,23 +80,70 @@ class AdminUserController extends Controller
         return response()->json($users, Response::HTTP_OK);
     }
 
-    public function suspend($id): JsonResponse
+    public function suspend(Request $request, $id): JsonResponse
     {
+        // Récupère l'utilisateur cible hors scope tenant pour l'administration globale.
         $user = User::withoutGlobalScopes()->findOrFail($id);
 
+        // Empêche la suspension d'un super-admin ou du compte connecté lui-même.
         if ($user->is_super_admin) {
             return response()->json(['message' => 'Impossible de suspendre un Super Admin.'], Response::HTTP_FORBIDDEN);
         }
+        if ((int) $request->user()->id === (int) $user->id) {
+            return response()->json(['message' => 'Vous ne pouvez pas suspendre votre propre compte.'], Response::HTTP_FORBIDDEN);
+        }
+
+        // Capture l'état avant/après pour l'audit admin.
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['user_id' => $user->id, 'is_active' => $user->is_active, 'email' => $user->email],
+        ]);
 
         $user->forceFill(['is_active' => false])->save();
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['user_id' => $user->id, 'is_active' => true, 'email' => $user->email],
+            'after_state' => ['user_id' => $user->id, 'is_active' => false, 'email' => $user->email],
+        ]);
+
+        // Révoque tous les tokens API pour couper immédiatement l'accès.
+        $user->tokens()->delete();
+
+        // Journalise l'action sensible pour audit.
+        activity()
+            ->causedBy($request->user())
+            ->performedOn($user)
+            ->event('admin.user.suspended')
+            ->withProperties([
+                'target_user_id' => $user->id,
+                'target_email' => $user->email,
+                'company_id' => $user->company_id,
+            ])
+            ->log('Utilisateur suspendu par un super-admin');
 
         return response()->json(['message' => 'Utilisateur suspendu.', 'is_active' => false], Response::HTTP_OK);
     }
 
-    public function activate($id): JsonResponse
+    public function activate(Request $request, $id): JsonResponse
     {
+        // Récupère l'utilisateur cible hors scope tenant pour l'administration globale.
         $user = User::withoutGlobalScopes()->findOrFail($id);
+        // Capture l'état avant/après pour l'audit admin.
+        $request->attributes->set('admin_audit', [
+            'before_state' => ['user_id' => $user->id, 'is_active' => $user->is_active, 'email' => $user->email],
+            'after_state' => ['user_id' => $user->id, 'is_active' => true, 'email' => $user->email],
+        ]);
         $user->forceFill(['is_active' => true])->save();
+
+        // Journalise la réactivation pour audit.
+        activity()
+            ->causedBy($request->user())
+            ->performedOn($user)
+            ->event('admin.user.activated')
+            ->withProperties([
+                'target_user_id' => $user->id,
+                'target_email' => $user->email,
+                'company_id' => $user->company_id,
+            ])
+            ->log('Utilisateur réactivé par un super-admin');
 
         return response()->json(['message' => 'Utilisateur activé.', 'is_active' => true], Response::HTTP_OK);
     }

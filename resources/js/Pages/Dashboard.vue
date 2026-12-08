@@ -1,366 +1,310 @@
 <template>
   <AdminLayout>
     <template #header>
-      <BasePageHeader :title="$t('page.dashboard.title')" :subtitle="$t('page.dashboard.subtitle')">
-        <template #actions>
-          <BaseButton variant="secondary" size="sm" :loading="loading" @click="fetchStats()">
-            <ArrowPathIcon v-if="!loading" class="w-4 h-4" />
-            {{ $t('dashboard.refresh') }}
-          </BaseButton>
-        </template>
-      </BasePageHeader>
-    </template>
-
-    <!-- Loading skeleton -->
-    <div v-if="loading" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <div v-for="i in 4" :key="i" class="pro-card p-5">
-        <div class="h-10 w-10 rounded-2xl pro-skeleton" />
-        <div class="mt-4 h-7 w-2/3 pro-skeleton" />
-        <div class="mt-2 h-4 w-1/2 pro-skeleton" />
-      </div>
-    </div>
-
-    <!-- Error state -->
-    <div v-else-if="error" class="flex flex-col items-center justify-center py-20">
-      <div class="w-14 h-14 mb-4 rounded-2xl bg-surface-tertiary flex items-center justify-center">
-        <ExclamationTriangleIcon class="w-7 h-7 text-red-500" />
-      </div>
-      <p class="text-sm font-semibold text-text-secondary mb-4">{{ error }}</p>
-      <BaseButton variant="primary" size="sm" @click="fetchStats()">
-        <ArrowPathIcon class="w-4 h-4" />
-        {{ $t('dashboard.retry') }}
-      </BaseButton>
-    </div>
-
-    <!-- Dashboard content -->
-    <template v-else>
-      <div class="space-y-5">
-        <!-- Quick Action Shortcuts -->
-        <div class="flex items-center gap-2.5 overflow-x-auto pb-1 scrollbar-thin">
-          <router-link
-            to="/invoices/create"
-            class="group inline-flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface border border-border/80 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-text-primary transition-all shadow-xs shrink-0"
-          >
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <PlusIcon class="w-3.5 h-3.5" />
-            </span>
-            <span>{{ $t('page.dashboard.shortcut_invoice') }}</span>
-          </router-link>
-          <router-link
-            to="/pos"
-            class="group inline-flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface border border-border/80 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-text-primary transition-all shadow-xs shrink-0"
-          >
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <ShoppingCartIcon class="w-3.5 h-3.5" />
-            </span>
-            <span>{{ $t('page.dashboard.shortcut_pos') }}</span>
-          </router-link>
-          <router-link
-            to="/products/create"
-            class="group inline-flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface border border-border/80 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-text-primary transition-all shadow-xs shrink-0"
-          >
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <CubeIcon class="w-3.5 h-3.5" />
-            </span>
-            <span>{{ $t('page.dashboard.shortcut_product') }}</span>
-          </router-link>
-          <router-link
-            to="/customers/create"
-            class="group inline-flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface border border-border/80 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-text-primary transition-all shadow-xs shrink-0"
-          >
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <UsersIcon class="w-3.5 h-3.5" />
-            </span>
-            <span>{{ $t('page.dashboard.shortcut_customer') }}</span>
-          </router-link>
-          <router-link
-            to="/stock"
-            class="group inline-flex items-center gap-2.5 px-3.5 py-2 text-xs font-semibold rounded-xl bg-surface border border-border/80 hover:border-emerald-500/40 hover:bg-emerald-500/5 text-text-primary transition-all shadow-xs shrink-0"
-          >
-            <span class="w-6 h-6 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-              <ArchiveBoxIcon class="w-3.5 h-3.5" />
-            </span>
-            <span>{{ $t('page.dashboard.shortcut_stock') }}</span>
-          </router-link>
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div data-intro="welcome">
+          <p class="text-sm font-medium text-[var(--dash-muted)]">Bonjour, {{ userName }}</p>
+          <h1 class="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--dash-ink)]">Tableau de bord</h1>
+          <p class="mt-1 text-sm text-[var(--dash-muted)]">Vue d'ensemble de votre activité</p>
         </div>
-
-        <!-- KPI Bento Cards (4 cartes maîtresses avec bascule optionnelle) -->
-        <div data-tour="dashboard-kpis">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="pro-section-title">{{ $t('page.dashboard.title') }}</h2>
-            <button
-              @click="showAllKpis = !showAllKpis"
-              class="inline-flex items-center gap-1.5 text-xs font-bold text-text-secondary hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
-            >
-              <span>{{ showAllKpis ? $t('page.dashboard.simplified_view') : $t('page.dashboard.more_indicators', { count: kpiCards.length - 4 }) }}</span>
-              <svg class="w-3.5 h-3.5 transition-transform duration-200" :class="{ 'rotate-180': showAllKpis }" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-              </svg>
+        <div class="flex flex-wrap items-center gap-2" data-intro="welcome">
+          <div class="inline-flex items-center p-1 rounded-2xl bg-white/40 dark:bg-white/5 border border-white/50 dark:border-white/10 backdrop-blur-sm">
+            <button v-for="p in periods" :key="p.value" @click="changePeriod(p.value)"
+              :class="['px-3 py-1.5 text-xs font-semibold rounded-xl transition-[background-color,color,box-shadow] duration-150',
+                period === p.value ? 'bg-white/80 dark:bg-slate-700/80 text-[var(--dash-ink)] shadow-sm' : 'text-[var(--dash-muted)] hover:text-[var(--dash-ink)]']">
+              {{ p.label }}
             </button>
           </div>
-
-          <TransitionGroup name="stagger" tag="div" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4" appear>
-            <div v-for="(kpi, index) in visibleKpis" :key="kpi.label" :style="{ '--i': index }"
-              :class="[kpi.to ? 'cursor-pointer' : '']" @click="kpi.to && router.push(kpi.to)">
-              <div class="group relative overflow-hidden pro-card pro-card--hover card-sweep p-5">
-                <div class="absolute top-0 right-0 w-28 h-28 -translate-y-1/2 translate-x-1/2 rounded-full opacity-[0.08] transition-transform duration-500 group-hover:scale-150"
-                  :style="{ background: `radial-gradient(circle, ${kpi.glow}, transparent 70%)` }" />
-                <div class="relative flex items-start justify-between">
-                  <div class="space-y-1.5">
-                    <p class="text-[11px] font-extrabold text-text-tertiary uppercase tracking-[0.12em]">{{ kpi.label }}</p>
-                    <p class="text-[24px] font-black font-mono text-text-primary tracking-tight tabular-nums leading-none">{{ kpi.display }}</p>
-                    <div v-if="kpi.trend !== null" class="flex items-center gap-1 pt-0.5">
-                      <span :class="kpi.trend >= 0 ? 'text-emerald-500' : 'text-red-500'">
-                        <ArrowTrendingUpIcon v-if="kpi.trend >= 0" class="w-3.5 h-3.5" />
-                        <ArrowTrendingDownIcon v-else class="w-3.5 h-3.5" />
-                      </span>
-                      <span :class="kpi.trend >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'" class="text-xs font-semibold tabular-nums">
-                        {{ kpi.trend >= 0 ? '+' : '' }}{{ kpi.trend }}%
-                      </span>
-                    </div>
-                  </div>
-                  <div class="flex items-center justify-center w-10 h-10 rounded-xl shrink-0 transition-transform duration-300 group-hover:scale-110 shadow-sm" :class="kpi.iconBg">
-                    <span :class="kpi.iconColor"><component :is="kpi.icon" class="w-5 h-5" /></span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </TransitionGroup>
+          <button @click="exportReport" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl bg-white/50 dark:bg-white/5 border border-white/50 dark:border-white/10 text-[var(--dash-ink)] hover:bg-white/70 transition-colors">
+            <ArrowDownTrayIcon class="w-4 h-4" /> Exporter
+          </button>
+          <button @click="replayIntro" class="inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-xl text-[var(--dash-muted)] hover:text-[var(--dash-ink)] hover:bg-white/40 transition-colors" title="Rejouer l'intro">
+            <PlayIcon class="w-4 h-4" />
+          </button>
         </div>
+      </div>
+    </template>
 
-        <!-- Charts row -->
-        <div data-tour="dashboard-reports" class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div class="lg:col-span-2 pro-card p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('page.dashboard.revenue_chart_title') }}</h3>
-                <p class="text-xs font-medium text-text-tertiary mt-0.5">{{ $t('page.dashboard.revenue_chart_subtitle') }}</p>
-              </div>
-              <div class="flex items-center gap-1.5 text-xs font-medium text-text-tertiary">
-                <span class="inline-block w-2.5 h-2.5 rounded-sm bg-emerald-500" />
-                {{ $t('page.dashboard.revenue_legend') }}
-              </div>
-            </div>
-            <RevenueChart :data="revenueByMonth" />
-          </div>
-          <div class="pro-card p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <h3 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('page.dashboard.top_products_title') }}</h3>
-                <p class="text-xs font-medium text-text-tertiary mt-0.5">{{ $t('page.dashboard.top_products_subtitle') }}</p>
-              </div>
-            </div>
-            <TopProductsChart :data="topProducts" />
-          </div>
-        </div>
+    <div ref="dashRoot" class="relative">
+      <div v-if="introPlaying" class="fixed bottom-5 right-5 z-[80]">
+        <button @click="skipIntro" class="px-4 py-2 text-xs font-semibold rounded-full bg-slate-900/85 text-white backdrop-blur shadow-lg hover:bg-slate-900 transition-colors">Passer l'intro</button>
+      </div>
 
-        <!-- Bottom row -->
-        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <!-- Recent invoices -->
-          <div class="lg:col-span-2 pro-card p-5 sm:p-6">
-            <div class="flex items-center justify-between mb-4">
-              <h3 class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('page.dashboard.recent_invoices_title') }}</h3>
-              <router-link to="/invoices" class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-600 hover:text-emerald-700 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors">
-                <span>{{ $t('page.dashboard.view_all') }}</span>
-                <ArrowRightIcon class="w-3.5 h-3.5" />
-              </router-link>
-            </div>
-            <div v-if="recentInvoices.length" class="divide-y divide-border/60">
-              <div v-for="inv in recentInvoices" :key="inv.id"
-                class="group flex items-center gap-3 py-2.5 px-2 rounded-xl hover:bg-surface-secondary transition-colors duration-150 cursor-pointer"
-                @click="router.push(`/invoices/${inv.id}`)">
-                <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-surface-tertiary shrink-0 transition-transform duration-200 group-hover:scale-105 border border-border/40">
-                  <DocumentTextIcon class="w-4 h-4 text-text-secondary" />
-                </div>
-                <div class="flex-1 min-w-0">
-                  <p class="text-sm font-semibold font-mono text-text-primary truncate">{{ inv.number }}</p>
-                  <p class="text-xs text-text-tertiary truncate">{{ inv.customer?.name }}</p>
-                </div>
-                <div class="text-right">
-                  <p class="text-sm font-bold font-mono text-text-primary tabular-nums">{{ formatXOF(inv.total_xof) }}</p>
-                  <BaseBadge :variant="statusVariant(inv.status)" size="xs" :dot="true">
-                    {{ $t('status.' + inv.status) }}
-                  </BaseBadge>
-                </div>
-              </div>
-            </div>
-            <div v-else class="flex items-center justify-center py-8">
-              <p class="text-sm text-text-tertiary">{{ $t('page.dashboard.no_recent_invoices') }}</p>
-            </div>
-          </div>
+      <div data-intro="frame" class="dash-mesh rounded-[28px] p-3 sm:p-5 lg:p-6 border border-white/30 dark:border-white/5">
+        <div data-intro="scene">
+          <div data-intro="content" class="space-y-5">
 
-          <!-- Right widgets -->
-          <div class="space-y-4">
-            <!-- Low stock alert -->
-            <div class="pro-card p-5">
+            <div v-if="loadError" class="rounded-2xl border border-red-200 bg-red-50/80 px-4 py-3 text-sm text-red-700 dark:border-red-500/20 dark:bg-red-500/10 dark:text-red-300">
+              {{ loadError }}
+            </div>
+
+            <!-- KPIs -->
+            <section>
               <div class="flex items-center justify-between mb-3">
-                <div class="flex items-center gap-3">
-                  <div class="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-amber-600 shadow-sm shadow-amber-500/20">
-                    <ExclamationTriangleIcon class="w-5 h-5 text-white" />
-                  </div>
-                  <div>
-                    <p class="text-[15px] font-extrabold tracking-tight text-text-primary">{{ $t('page.dashboard.low_stock_title') }}</p>
-                    <p class="text-xs font-medium text-text-tertiary">{{ $t('page.dashboard.low_stock_subtitle') }}</p>
+                <h2 class="text-sm font-semibold text-[var(--dash-ink)]">Indicateurs clés</h2>
+                <span class="text-xs text-[var(--dash-muted)]">Période: {{ periodLabel }}</span>
+              </div>
+              <div v-if="loading" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div v-for="i in 4" :key="i" class="dash-glass p-5 h-[150px] animate-pulse" />
+              </div>
+              <div v-else class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <KpiCard
+                  label="Valeur du stock"
+                  :value="stockValue"
+                  :display="formatXOF(stockValue)"
+                  format="xof"
+                  :delta="null"
+                  :sparkline="sparklines.revenue || []"
+                  :icon="CubeIcon"
+                  color="#4A6FD4"
+                />
+                <KpiCard
+                  label="Chiffre d'affaires"
+                  :value="data.total_revenue_xof || 0"
+                  :display="formatXOF(data.total_revenue_xof || 0)"
+                  format="xof"
+                  :delta="deltas.revenue"
+                  :sparkline="sparklines.revenue || []"
+                  :icon="CurrencyDollarIcon"
+                  color="#22a06b"
+                />
+                <KpiCard
+                  label="Factures impayées"
+                  :value="data.outstanding || 0"
+                  :display="formatXOF(data.outstanding || 0)"
+                  format="xof"
+                  :delta="deltas.outstanding"
+                  :sparkline="sparklines.outstanding || []"
+                  :icon="DocumentTextIcon"
+                  color="#F4A9B8"
+                />
+                <KpiCard
+                  label="Produits en rupture"
+                  :value="data.stock_health?.out_of_stock_count || 0"
+                  :display="String(data.stock_health?.out_of_stock_count || 0)"
+                  format="number"
+                  :delta="null"
+                  :sparkline="sparklines.invoices || []"
+                  :icon="ExclamationTriangleIcon"
+                  color="#f59e0b"
+                />
+              </div>
+            </section>
+
+            <!-- Chart + Activities -->
+            <section class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+              <ChartCard
+                class="xl:col-span-2"
+                title="Ventes vs Achats"
+                subtitle="Évolution sur 12 mois"
+                :legends="[{label:'Ventes', color:'#4A6FD4'}, {label:'Achats/Dépenses', color:'#F4A9B8'}]"
+              >
+                <div class="relative">
+                  <RevenueChart :chart="data.chart || []" :data="data.revenue_by_month || []" />
+                  <div v-if="chartTip" data-intro="chart-tip" class="absolute top-4 right-4 px-3 py-2 rounded-xl bg-slate-900/85 text-white text-xs shadow-lg backdrop-blur">
+                    <span class="font-semibold">{{ chartTip.label }}</span>: {{ formatXOF(chartTip.value) }}
                   </div>
                 </div>
-                <BaseBadge v-if="lowStockCount > 0" variant="warning" size="xs" dot pulse>
-                  {{ $t('status.low_stock') }}
-                </BaseBadge>
-              </div>
-              <div class="flex items-baseline justify-between mt-2">
-                <p class="text-3xl font-bold font-mono text-text-primary tabular-nums">{{ lowStockCount }}</p>
-                <router-link to="/stock" class="text-xs font-bold text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300 transition-colors">
-                  {{ $t('page.dashboard.check_stock') }}
-                </router-link>
-              </div>
-            </div>
+              </ChartCard>
 
+              <ActivityPanel
+                title="Dernières activités"
+                :tabs="activityTabs"
+                v-model="activityTab"
+                :items="filteredActivities"
+                search-placeholder="Rechercher..."
+              />
+            </section>
+
+            <!-- Recent invoices -->
+            <section class="dash-glass p-5 sm:p-6" data-intro="table">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                <div>
+                  <h3 class="text-[15px] font-semibold text-[var(--dash-ink)]">Factures récentes</h3>
+                  <p class="text-xs text-[var(--dash-muted)] mt-0.5">Dernières factures émises</p>
+                </div>
+                <router-link to="/invoices" class="text-xs font-semibold text-[var(--dash-accent)] hover:underline">Voir tout →</router-link>
+              </div>
+              <div class="overflow-x-auto">
+                <table class="w-full min-w-[640px] text-sm">
+                  <thead>
+                    <tr class="text-left text-[11px] uppercase tracking-[0.08em] text-[var(--dash-muted)] border-b border-white/30 dark:border-white/10">
+                      <th class="py-2.5 pr-3 w-10">
+                        <span class="inline-flex w-4 h-4 rounded border border-[var(--dash-muted)]/40" data-intro="table-check"></span>
+                      </th>
+                      <th class="py-2.5 pr-3">N°</th>
+                      <th class="py-2.5 pr-3">Client</th>
+                      <th class="py-2.5 pr-3">Statut</th>
+                      <th class="py-2.5 pr-3">Émission</th>
+                      <th class="py-2.5 pr-3">Échéance</th>
+                      <th class="py-2.5 text-right">Montant</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr v-for="inv in recentInvoices" :key="inv.id" data-intro="table-row"
+                      class="border-b border-white/20 dark:border-white/5 hover:bg-white/30 dark:hover:bg-white/5 transition-colors cursor-pointer"
+                      @click="router.push('/invoices/' + inv.id)">
+                      <td class="py-3 pr-3"><span class="inline-flex w-4 h-4 rounded border border-[var(--dash-muted)]/30"></span></td>
+                      <td class="py-3 pr-3 font-medium text-[var(--dash-ink)]">{{ inv.number }}</td>
+                      <td class="py-3 pr-3 text-[var(--dash-muted)]">{{ inv.customer?.name || '—' }}</td>
+                      <td class="py-3 pr-3"><StatusBadge :status="inv.status" :label="statusLabel(inv.status)" /></td>
+                      <td class="py-3 pr-3 text-[var(--dash-muted)]">{{ formatDate(inv.issue_date) }}</td>
+                      <td class="py-3 pr-3 text-[var(--dash-muted)]">{{ formatDate(inv.due_date) }}</td>
+                      <td class="py-3 text-right font-semibold text-[var(--dash-ink)] dash-kpi-value">{{ formatXOF(inv.total_xof) }}</td>
+                    </tr>
+                    <tr v-if="!recentInvoices.length && !loading">
+                      <td colspan="7" class="py-10 text-center text-sm text-[var(--dash-muted)]">Aucune facture récente</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
           </div>
         </div>
       </div>
-    </template>
+    </div>
   </AdminLayout>
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue';
-import { useRouter } from 'vue-router';
-import { useI18n } from 'vue-i18n';
-import axios from 'axios';
-import AdminLayout from '../Components/AdminLayout.vue';
-import RevenueChart from '../Components/RevenueChart.vue';
-import TopProductsChart from '../Components/TopProductsChart.vue';
-import BaseBadge from '../Components/ui/BaseBadge.vue';
-import BaseButton from '../Components/ui/BaseButton.vue';
-import BasePageHeader from '../Components/ui/BasePageHeader.vue';
+import { ref, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
+import axios from 'axios'
 import {
-  DocumentTextIcon, CurrencyDollarIcon, BanknotesIcon, CreditCardIcon,
-  ArrowPathIcon, ExclamationTriangleIcon, CubeIcon, UsersIcon,
-  ArrowTrendingUpIcon, ArrowTrendingDownIcon, PlusIcon, ShoppingCartIcon, ArchiveBoxIcon,
-  ArrowRightIcon,
-} from '@heroicons/vue/24/outline';
+  CurrencyDollarIcon, DocumentTextIcon, CubeIcon, ExclamationTriangleIcon,
+  ArrowDownTrayIcon, PlayIcon,
+} from '@heroicons/vue/24/outline'
+import AdminLayout from '../Components/AdminLayout.vue'
+import RevenueChart from '../Components/RevenueChart.vue'
+import KpiCard from '../Components/ui/KpiCard.vue'
+import ChartCard from '../Components/ui/ChartCard.vue'
+import ActivityPanel from '../Components/ui/ActivityPanel.vue'
+import StatusBadge from '../Components/ui/StatusBadge.vue'
+import { useIntroTimeline } from '../composables/useIntroTimeline'
 
-const router = useRouter();
-const { t } = useI18n();
+const router = useRouter()
+const dashRoot = ref(null)
+const loading = ref(true)
+const introPlaying = ref(false)
+const period = ref('30d')
+const activityTab = ref('today')
+const data = ref({})
+const recentInvoices = ref([])
+const userName = ref('')
+const loadError = ref('')
 
-const loading = ref(true);
-const error = ref('');
-const revenueByMonth = ref([]);
-const topProducts = ref([]);
-const recentInvoices = ref([]);
-const lowStockCount = ref(0);
+const periods = [
+  { value: '30d', label: '30 jours' },
+  { value: '90d', label: '90 jours' },
+  { value: '12m', label: '12 mois' },
+]
+const periodLabel = computed(() => periods.find(p => p.value === period.value)?.label || '')
 
-const showAllKpis = ref(false);
+const deltas = computed(() => data.value.deltas || {})
+const sparklines = computed(() => data.value.sparklines || {})
+const stockValue = computed(() => data.value.stock_health?.total_stock_value_xof || 0)
 
-const dashboardData = ref({
-  total_revenue_xof: 0, outstanding: 0, recent_payments: 0,
-  total_expenses: 0, total_invoices: 0, total_customers: 0,
-  total_products: 0, credit_notes_amount: 0,
-});
+const activityTabs = [
+  { value: 'today', label: "Aujourd'hui" },
+  { value: 'yesterday', label: 'Hier' },
+  { value: 'week', label: 'Cette semaine' },
+]
 
-function formatXOF(amount) {
-  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF' }).format(amount);
+const filteredActivities = computed(() => {
+  const items = data.value.activities || []
+  const now = new Date()
+  const today = now.toISOString().slice(0, 10)
+  const y = new Date(now); y.setDate(y.getDate() - 1)
+  const yesterday = y.toISOString().slice(0, 10)
+  const weekAgo = new Date(now); weekAgo.setDate(weekAgo.getDate() - 7)
+  return items.filter(i => {
+    const d = i.date
+    if (!d) return activityTab.value === 'week'
+    if (activityTab.value === 'today') return d === today
+    if (activityTab.value === 'yesterday') return d === yesterday
+    return d >= weekAgo.toISOString().slice(0, 10)
+  })
+})
+
+const chartTip = computed(() => {
+  const c = data.value.chart || []
+  if (!c.length) return null
+  const mid = c[Math.floor(c.length / 2)]
+  return mid ? { label: mid.month, value: mid.sales } : null
+})
+
+function formatXOF(v) {
+  return new Intl.NumberFormat('fr-FR', { style: 'currency', currency: 'XOF', maximumFractionDigits: 0 }).format(v || 0)
+}
+function formatDate(d) {
+  if (!d) return '—'
+  return new Date(d).toLocaleDateString('fr-FR')
+}
+function statusLabel(s) {
+  const map = { paid: 'Payée', sent: 'Envoyée', overdue: 'En retard', draft: 'Brouillon', cancelled: 'Annulée', pending: 'En attente' }
+  return map[s] || s || '—'
 }
 
-const kpiCards = computed(() => [
-  {
-    label: t('dashboard.stats.revenue'), value: dashboardData.value.total_revenue_xof,
-    display: formatXOF(dashboardData.value.total_revenue_xof), icon: CurrencyDollarIcon,
-    iconBg: 'bg-gradient-to-br from-emerald-500 to-emerald-600', iconColor: 'text-white',
-    glow: '#10b981',
-  },
-  {
-    label: t('dashboard.stats.invoices'), value: dashboardData.value.total_invoices,
-    display: dashboardData.value.total_invoices.toLocaleString(), icon: DocumentTextIcon,
-    iconBg: 'bg-gradient-to-br from-blue-500 to-blue-600', iconColor: 'text-white',
-    glow: '#3b82f6',
-  },
-  {
-    label: t('dashboard.stats.customers'), value: dashboardData.value.total_customers,
-    display: dashboardData.value.total_customers.toLocaleString(), icon: UsersIcon,
-    iconBg: 'bg-gradient-to-br from-purple-500 to-purple-600', iconColor: 'text-white',
-    glow: '#8b5cf6',
-  },
-  {
-    label: t('dashboard.stats.products'), value: dashboardData.value.total_products,
-    display: dashboardData.value.total_products.toLocaleString(), icon: CubeIcon,
-    iconBg: 'bg-gradient-to-br from-amber-500 to-amber-600', iconColor: 'text-white',
-    glow: '#f59e0b',
-  },
-  {
-    label: t('dashboard.stats.outstanding'), value: dashboardData.value.outstanding,
-    display: formatXOF(dashboardData.value.outstanding), icon: BanknotesIcon,
-    iconBg: 'bg-gradient-to-br from-red-500 to-red-600', iconColor: 'text-white',
-    glow: '#ef4444', to: '/invoices',
-  },
-  {
-    label: t('dashboard.stats.payments_30d'), value: dashboardData.value.recent_payments,
-    display: dashboardData.value.recent_payments.toLocaleString(), icon: CreditCardIcon,
-    iconBg: 'bg-gradient-to-br from-cyan-500 to-cyan-600', iconColor: 'text-white',
-    glow: '#06b6d4', to: '/payments',
-  },
-  {
-    label: t('dashboard.stats.expenses_30d'), value: dashboardData.value.total_expenses,
-    display: formatXOF(dashboardData.value.total_expenses), icon: BanknotesIcon,
-    iconBg: 'bg-gradient-to-br from-orange-500 to-orange-600', iconColor: 'text-white',
-    glow: '#f97316', to: '/expenses',
-  },
-  {
-    label: t('dashboard.stats.credit_notes'), value: dashboardData.value.credit_notes_amount,
-    display: formatXOF(dashboardData.value.credit_notes_amount), icon: DocumentTextIcon,
-    iconBg: 'bg-gradient-to-br from-indigo-500 to-indigo-600', iconColor: 'text-white',
-    glow: '#6366f1', to: '/credit-notes',
-  },
-].map(k => ({ ...k, trend: k.trend ?? null })));
-
-const visibleKpis = computed(() => {
-  return showAllKpis.value ? kpiCards.value : kpiCards.value.slice(0, 4);
-});
-
-function statusVariant(status) {
-  const map = { paid: 'success', sent: 'info', overdue: 'danger', draft: 'default', cancelled: 'warning' };
-  return map[status] || 'default';
-}
-
-async function fetchStats(silent = false) {
-  if (!silent) { loading.value = true; error.value = ''; }
+async function fetchStats() {
+  loading.value = true
+  loadError.value = ''
   try {
-    const { data } = await axios.get('/dashboard');
-    dashboardData.value = data;
-    revenueByMonth.value = data.revenue_by_month ?? [];
-    topProducts.value = data.top_products ?? [];
-    recentInvoices.value = data.recent_invoices ?? [];
-    lowStockCount.value = data.low_stock_products ?? 0;
-
-  } catch (err) {
-    if (!silent) error.value = t('dashboard.error');
+    const { data: res } = await axios.get('/dashboard', { params: { period: period.value } })
+    data.value = res || {}
+    recentInvoices.value = res?.recent_invoices || []
+  } catch (e) {
+    console.error('Dashboard load failed', e)
+    loadError.value = e?.response?.data?.message || 'Impossible de charger les données du tableau de bord.'
   } finally {
-    if (!silent) loading.value = false;
+    loading.value = false
   }
 }
 
-let pollTimer;
-function onVisibilityChange() {
-  if (document.visibilityState === 'visible') fetchStats(true);
+function changePeriod(p) {
+  if (period.value === p) return
+  period.value = p
+  fetchStats()
 }
 
-onMounted(() => {
-  fetchStats();
-  pollTimer = setInterval(() => fetchStats(true), 60000);
-  document.addEventListener('visibilitychange', onVisibilityChange);
-});
-onBeforeUnmount(() => {
-  if (pollTimer) clearInterval(pollTimer);
-  document.removeEventListener('visibilitychange', onVisibilityChange);
-});
+function exportReport() {
+  const rows = [['N°','Client','Statut','Émission','Échéance','Montant (XOF)']]
+  recentInvoices.value.forEach(i => rows.push([i.number, i.customer?.name||'', statusLabel(i.status), i.issue_date||'', i.due_date||'', i.total_xof]))
+  const csv = rows.map(r => r.map(x => `"${String(x).replace(/"/g,'""')}"`).join(';')).join('\n')
+  const blob = new Blob(['\ufeff'+csv], { type: 'text/csv;charset=utf-8;' })
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(blob)
+  a.download = `rapport-dashboard-${period.value}.csv`
+  a.click()
+  URL.revokeObjectURL(a.href)
+}
+
+const { play: playIntro, skip: skipIntro, replay: replayIntro, reduced } = useIntroTimeline(dashRoot, {
+  sessionKey: 'dashboard_intro_v2',
+  autoPlay: false,
+  onComplete: () => { introPlaying.value = false },
+})
+
+function startIntroState() {
+  try {
+    const played = sessionStorage.getItem('dashboard_intro_v2') === '1'
+    introPlaying.value = !played && !reduced
+  } catch { introPlaying.value = !reduced }
+}
+
+let pollTimer
+let introLaunched = false
+onMounted(async () => {
+  try { userName.value = JSON.parse(localStorage.getItem('user') || '{}')?.name || '' } catch {}
+  startIntroState()
+  await fetchStats()
+  // Lance l'intro après chargement des données pour que les éléments KPI soient présents
+  if (!introLaunched) {
+    introLaunched = true
+    await nextTick()
+    playIntro(false)
+  }
+  pollTimer = setInterval(() => fetchStats(), 60000)
+})
+onBeforeUnmount(() => { if (pollTimer) clearInterval(pollTimer) })
 </script>
-
-<style>
-.stagger-enter-active {
-transition: opacity 0.15s ease;
-}
-.stagger-enter-from {
-  opacity: 0;
-}
-</style>

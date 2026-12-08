@@ -15,6 +15,7 @@ use App\Services\QuotaService;
 use App\Services\SubscriptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 uses(RefreshDatabase::class);
 
@@ -24,14 +25,14 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
     {
         $user = User::factory()->create(array_merge([
             'company_id' => $company->id,
-            'email' => 'admin-' . $company->id . '@test.com',
+            'email' => 'admin-'.$company->id.'@test.com',
             'is_super_admin' => true,
         ], $userOverrides));
         $token = $user->createToken('auth_token')->plainTextToken;
 
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         return $token;
@@ -85,13 +86,13 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
     {
         $user = User::factory()->create([
             'company_id' => $company->id,
-            'email' => 'admin-' . $company->id . '@test.com',
+            'email' => 'admin-'.$company->id.'@test.com',
         ]);
         $token = $user->createToken('auth_token')->plainTextToken;
 
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         return $token;
@@ -124,7 +125,7 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         $token = $user->createToken('auth_token')->plainTextToken;
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         $response = test()->postJson('/api/v1/products', [
@@ -152,7 +153,7 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         $token = authTenantUser($company);
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         $this->artisan('companies:manage-statuses')->assertSuccessful();
@@ -194,6 +195,8 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         // Upgrade : le gel est leve.
         $assign = test()->postJson("/api/v1/admin/subscriptions/{$company->id}/assign", [
             'plan_id' => $starter->id,
+
+            'current_password' => 'password',
         ]);
         $assign->assertStatus(Response::HTTP_OK);
         expect(app(QuotaService::class)->frozenCount($company, 'products'))->toBe(0);
@@ -201,6 +204,8 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         // Downgrade vers le Free : les excements sont a nouveau gels.
         $downgrade = test()->postJson("/api/v1/admin/subscriptions/{$company->id}/assign", [
             'plan_id' => $free->id,
+
+            'current_password' => 'password',
         ]);
         $downgrade->assertStatus(Response::HTTP_OK);
 
@@ -208,7 +213,7 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         expect(app(QuotaService::class)->frozenCount($company, 'products'))->toBe(1);
 
         // Le quota Free est a nouveau operationnel : la creation est bloquee.
-        $this->expectException(\Symfony\Component\HttpKernel\Exception\HttpException::class);
+        $this->expectException(HttpException::class);
         app(QuotaService::class)->ensureCanCreate($company, 'products');
     });
 
@@ -223,7 +228,7 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
 
         test()->withHeaders([
             'X-Tenant-Slug' => $company->slug,
-            'Authorization' => 'Bearer ' . $token,
+            'Authorization' => 'Bearer '.$token,
         ]);
 
         $response = test()->getJson('/api/v1/products');
@@ -247,6 +252,8 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         // Prolongation d'essai
         $extend = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/trial/extend", [
             'days' => 30,
+
+            'current_password' => 'password',
         ]);
         $extend->assertStatus(Response::HTTP_OK);
 
@@ -257,6 +264,8 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         // Reinitialisation d'essai
         $reset = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/trial/reset", [
             'days' => 14,
+
+            'current_password' => 'password',
         ]);
         $reset->assertStatus(Response::HTTP_OK);
 
@@ -269,11 +278,15 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         $starter = starterPlan();
         $assign = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/assign", [
             'plan_id' => $starter->id,
+
+            'current_password' => 'password',
         ]);
         $assign->assertStatus(Response::HTTP_OK);
 
         $renew = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/renew", [
             'months' => 6,
+
+            'current_password' => 'password',
         ]);
         $renew->assertStatus(Response::HTTP_OK);
 
@@ -285,6 +298,8 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         // Suspension / reactivation
         $suspend = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/suspend", [
             'notes' => 'Panne technique',
+
+            'current_password' => 'password',
         ]);
         $suspend->assertStatus(Response::HTTP_OK);
 
@@ -292,7 +307,7 @@ describe('Freemium trial lifecycle (auto free plan + 14-day trial)', function ()
         expect($suspended->status)->toBe('suspended')
             ->and($suspended->suspended_at)->not->ToBeNull();
 
-        $reactivate = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/reactivate");
+        $reactivate = test()->postJson("/api/v1/admin/subscriptions/{$trialCompany->id}/reactivate", ['current_password' => 'password']);
         $reactivate->assertStatus(Response::HTTP_OK);
 
         $reactivated = $trialCompany->fresh();

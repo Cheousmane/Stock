@@ -17,7 +17,7 @@ class CapitalController extends Controller
         private readonly CapitalService $capitalService,
     ) {}
 
-    public function show(): JsonResponse
+    public function show(Request $request): JsonResponse
     {
         Gate::authorize('view_capital');
 
@@ -26,8 +26,11 @@ class CapitalController extends Controller
             return response()->json(['message' => 'Aucune société trouvée.'], 404);
         }
 
+        $from = $request->input('date_from');
+        $to = $request->input('date_to');
+
         return response()->json([
-            'data' => $this->capitalService->calculate($company),
+            'data' => $this->capitalService->calculate($company, $from, $to),
         ]);
     }
 

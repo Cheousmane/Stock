@@ -10,8 +10,13 @@ use App\Enums\StockMovementType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ProductRequest;
 use App\Http\Resources\ProductResource;
+use App\Http\Resources\StockMovementResource;
 use App\Models\Expense;
+use App\Models\Category;
+use App\Models\InvoiceItem;
+use App\Models\PosSaleItem;
 use App\Models\Product;
+use App\Models\PurchaseOrderItem;
 use App\Models\StockMovement;
 use App\Models\Warehouse;
 use App\Models\WarehouseStock;
@@ -39,7 +44,7 @@ class ProductController extends Controller
         $this->authorize('viewAny', Product::class);
 
         $perPage = min((int) $request->input('per_page', 15), 100);
-        $query = Product::with('category');
+        $query = Product::with(['category', 'unit']);
 
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
@@ -56,6 +61,21 @@ class ProductController extends Controller
 
         if ($isActive = $request->input('is_active')) {
             $query->where('is_active', $isActive === '1');
+        }
+
+        $sortBy = (string) $request->input('sort_by', 'name');
+        $sortOrder = strtolower((string) $request->input('sort_order', 'asc')) === 'desc' ? 'desc' : 'asc';
+        $allowedSorts = ['name', 'sku', 'price_xof', 'quantity', 'is_active', 'created_at'];
+
+        if ($sortBy === 'category_name') {
+            $query->orderBy(
+                Category::select('name')->whereColumn('categories.id', 'products.category_id'),
+                $sortOrder
+            );
+        } elseif (in_array($sortBy, $allowedSorts, true)) {
+            $query->orderBy($sortBy, $sortOrder);
+        } else {
+            $query->orderBy('name');
         }
 
         $products = $query->paginate($perPage);
@@ -87,9 +107,53 @@ class ProductController extends Controller
     public function show(Product $product): JsonResponse
     {
         $this->authorize('view', $product);
-        $product->load('category');
+        $product->load(['category', 'unit', 'stock.warehouse']);
 
-        return response()->json(new ProductResource($product), Response::HTTP_OK);
+        $movements = StockMovement::query()
+            ->where('product_id', $product->id)
+            ->orderByDesc('created_at')
+            ->limit(25)
+            ->get();
+
+        $supplierName = PurchaseOrderItem::query()
+            ->where('product_id', $product->id)
+            ->with('purchaseOrder.supplier')
+            ->latest('id')
+            ->first()
+            ?->purchaseOrder
+            ?->supplier
+            ?->name;
+
+        $since = now()->subDays(30);
+
+        $invoiceSales = (int) InvoiceItem::query()
+            ->where('product_id', $product->id)
+            ->whereHas('invoice', fn ($query) => $query
+                ->where('created_at', '>=', $since)
+                ->where('status', '!=', 'cancelled'))
+            ->sum('quantity');
+
+        $posSales = (int) PosSaleItem::query()
+            ->where('product_id', $product->id)
+            ->whereHas('sale', fn ($query) => $query
+                ->where('company_id', TenantContext::getCompanyId())
+                ->where('created_at', '>=', $since)
+                ->where('status', 'completed'))
+            ->sum('quantity');
+
+        $data = (new ProductResource($product))->resolve();
+        $data['stocks'] = $product->stock->map(fn (WarehouseStock $stock) => [
+            'id' => $stock->id,
+            'warehouse_id' => $stock->warehouse_id,
+            'warehouse_name' => $stock->warehouse?->name,
+            'quantity' => $stock->quantity,
+            'available_quantity' => $stock->available_quantity,
+        ])->values();
+        $data['stock_movements'] = StockMovementResource::collection($movements)->resolve();
+        $data['supplier_name'] = $supplierName;
+        $data['sales_last_30_days'] = $invoiceSales + $posSales;
+
+        return response()->json(['data' => $data], Response::HTTP_OK);
     }
 
     /**
@@ -142,7 +206,7 @@ class ProductController extends Controller
                 'company_id' => $companyId,
                 'code' => 'PRINCIPAL',
             ], [
-                'name' => 'Entrepot principal',
+                'name' => 'Entrepôt principal',
                 'is_active' => true,
             ]);
 
@@ -193,11 +257,19 @@ class ProductController extends Controller
     }
 
     /**
-     * Delete a product (soft delete).
+     * Delete a product (soft delete), or archive it when it is already used
+     * in commercial documents so the history stays intact.
      */
     public function destroy(Product $product): JsonResponse
     {
         $this->authorize('delete', $product);
+
+        if ($this->isProductInUse($product)) {
+            $product->update(['is_active' => false]);
+
+            return response()->json(['archived' => true], Response::HTTP_OK);
+        }
+
         $product->delete();
 
         return response()->json(null, Response::HTTP_NO_CONTENT);
@@ -205,14 +277,84 @@ class ProductController extends Controller
 
     /**
      * Suppression groupée de produits (utilisee par le frontend).
+     * Les produits déjà utilisés sont désactivés au lieu d'être supprimés.
      */
     public function bulkDelete(Request $request): JsonResponse
     {
         $this->authorize('delete_product');
         $validated = $request->validate(['ids' => 'required|array', 'ids.*' => ['integer', Rule::exists('products', 'id')->where('company_id', TenantContext::getCompanyId())]]);
-        $count = Product::whereIn('id', $validated['ids'])->delete();
 
-        return response()->json(['deleted' => $count], Response::HTTP_OK);
+        $deleted = 0;
+        $archived = 0;
+
+        foreach (Product::whereIn('id', $validated['ids'])->get() as $product) {
+            if ($this->isProductInUse($product)) {
+                $product->update(['is_active' => false]);
+                $archived++;
+            } else {
+                $product->delete();
+                $deleted++;
+            }
+        }
+
+        return response()->json(['deleted' => $deleted, 'archived' => $archived], Response::HTTP_OK);
+    }
+
+    /**
+     * Mise à jour groupée (statut, catégorie) depuis la barre d'actions.
+     */
+    public function bulkUpdate(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'ids' => 'required|array',
+            'ids.*' => ['integer', Rule::exists('products', 'id')->where('company_id', TenantContext::getCompanyId())],
+            'is_active' => ['sometimes', 'boolean'],
+            'category_id' => ['sometimes', 'nullable', 'integer', Rule::exists('categories', 'id')->where('company_id', TenantContext::getCompanyId())],
+        ]);
+
+        $products = Product::whereIn('id', $validated['ids'])->get();
+
+        foreach ($products as $product) {
+            $this->authorize('update', $product);
+        }
+
+        $data = [];
+        if (array_key_exists('is_active', $validated)) {
+            $data['is_active'] = (bool) $validated['is_active'];
+        }
+        if (array_key_exists('category_id', $validated)) {
+            $data['category_id'] = $validated['category_id'];
+        }
+
+        if ($data === []) {
+            return response()->json(['message' => 'Aucune modification fournie.'], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        Product::whereIn('id', $products->pluck('id'))->update($data);
+
+        return response()->json(['updated' => $products->count()], Response::HTTP_OK);
+    }
+
+    /**
+     * Un produit est considéré comme utilisé dès qu'il apparaît dans un
+     * document commercial (facture, devis, vente POS, etc.).
+     */
+    private function isProductInUse(Product $product): bool
+    {
+        foreach ([
+            'invoice_items',
+            'quote_items',
+            'delivery_note_items',
+            'credit_note_items',
+            'purchase_order_items',
+            'pos_sale_items',
+        ] as $table) {
+            if (DB::table($table)->where('product_id', $product->id)->exists()) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

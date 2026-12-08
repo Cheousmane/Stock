@@ -1,6 +1,8 @@
 <?php
 
+use App\Http\Middleware\AdminAuditMiddleware;
 use App\Http\Middleware\AdminMiddleware;
+use App\Http\Middleware\AdminPasswordConfirmation;
 use App\Http\Middleware\CheckSubscriptionQuota;
 use App\Http\Middleware\SecurityHeadersMiddleware;
 use App\Http\Middleware\TenantMiddleware;
@@ -18,12 +20,23 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->trustProxies(at: explode(',', (string) env('TRUSTED_PROXIES', '*')));
+        // N'applique les proxies de confiance que s'ils sont explicitement configurés.
+        // Évite le défaut dangereux qui ferait confiance à tous les X-Forwarded-*.
+        $trustedProxies = array_values(array_filter(array_map(
+            static fn (string $proxy): string => trim($proxy),
+            explode(',', (string) env('TRUSTED_PROXIES', ''))
+        )));
+
+        if ($trustedProxies !== []) {
+            $middleware->trustProxies(at: $trustedProxies);
+        }
         $middleware->alias([
             'tenant' => TenantMiddleware::class,
             'quota' => CheckSubscriptionQuota::class,
             'bindings' => SubstituteBindings::class,
             'admin' => AdminMiddleware::class,
+            'admin.audit' => AdminAuditMiddleware::class,
+            'admin.confirm' => AdminPasswordConfirmation::class,
             'security.headers' => SecurityHeadersMiddleware::class,
         ]);
 

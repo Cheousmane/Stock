@@ -52,26 +52,15 @@ export function fallbackTourSteps(user = {}) {
     })
   }
 
-  steps.push(
-    {
-      id: 'help',
-      type: 'target',
-      route: null,
-      selector: '[data-tour="help"]',
-      title: 'appTour.steps.help.title',
-      description: 'appTour.steps.help.description',
-      focus_sidebar: false,
-    },
-    {
-      id: 'profile',
-      type: 'target',
-      route: null,
-      selector: '[data-tour="profile"]',
-      title: 'appTour.steps.profile.title',
-      description: 'appTour.steps.profile.description',
-      focus_sidebar: false,
-    },
-  )
+  steps.push({
+    id: 'profile',
+    type: 'target',
+    route: null,
+    selector: '[data-tour="profile"]',
+    title: 'appTour.steps.profile.title',
+    description: 'appTour.steps.profile.description',
+    focus_sidebar: false,
+  })
 
   return steps
 }

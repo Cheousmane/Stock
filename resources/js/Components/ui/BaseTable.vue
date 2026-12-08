@@ -7,7 +7,7 @@
             <th v-if="selectable" class="w-10 px-4 py-3">
               <input
                 type="checkbox"
-                class="size-4 rounded border-border text-primary-600 focus:ring-primary-500 cursor-pointer"
+                class="size-4 rounded border-border text-[var(--dash-accent)] focus:ring-[var(--dash-accent)]/30 cursor-pointer"
                 :checked="allSelected"
                 :indeterminate.prop="selectedCount > 0 && !allSelected"
                 :aria-label="t('common.select')"
@@ -18,6 +18,7 @@
               v-for="col in columns"
               :key="col.key"
               @click="col.sortable !== false && col.key && $emit('sort', col.key)"
+              :title="col.title"
               :class="[
                 'px-5 py-4 text-[11px] font-extrabold tracking-[0.1em] text-text-tertiary uppercase whitespace-nowrap',
                 col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left',
@@ -37,6 +38,17 @@
                 >
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
                 </svg>
+                <svg
+                  v-else-if="col.sortable !== false && col.key"
+                  class="w-3 h-3 opacity-30"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 9.75L12 6l3.75 3.75M8.25 14.25L12 18l3.75-3.75" />
+                </svg>
               </span>
             </th>
             <th v-if="$slots.actions" class="w-12 px-4 py-3" />
@@ -50,14 +62,14 @@
             :class="[
               clickable ? 'cursor-pointer' : '',
               striped && i % 2 ? 'bg-surface-secondary/40' : 'bg-surface',
-              hover && 'transition-colors duration-150 hover:bg-emerald-500/[0.04]',
-              selectedIds && isRowSelected(row) ? 'bg-emerald-500/[0.08] hover:bg-emerald-500/[0.1]' : '',
+              hover && 'transition-colors duration-150 hover:bg-[var(--dash-accent)]/[0.04]',
+              selectedIds && isRowSelected(row) ? 'bg-[var(--dash-accent)]/[0.08] hover:bg-[var(--dash-accent)]/[0.1]' : '',
             ]"
           >
             <td v-if="selectable" class="px-4 py-3">
               <input
                 type="checkbox"
-                class="size-4 rounded border-border text-primary-600 focus:ring-primary-500 cursor-pointer"
+                class="size-4 rounded border-border text-[var(--dash-accent)] focus:ring-[var(--dash-accent)]/30 cursor-pointer"
                 :checked="isRowSelected(row)"
                 :aria-label="t('common.select')"
                 @click.stop="toggleRow(row)"

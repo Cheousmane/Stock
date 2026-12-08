@@ -77,6 +77,10 @@ class UserController extends Controller
         if ($user->company_id !== TenantContext::getCompanyId()) {
             abort(Response::HTTP_FORBIDDEN);
         }
+        // Empêche l'exposition des comptes super-admin via la gestion utilisateur tenant.
+        if ($user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Action non autorisée sur un compte super-admin.');
+        }
         $user->load('roles');
 
         return response()->json(new UserResource($user), Response::HTTP_OK);
@@ -87,6 +91,10 @@ class UserController extends Controller
         $this->authorizeUserManagement();
         if ($user->company_id !== TenantContext::getCompanyId()) {
             abort(Response::HTTP_FORBIDDEN);
+        }
+        // Un super-admin ne peut pas être modifié depuis l'espace tenant.
+        if ($user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Action non autorisée sur un compte super-admin.');
         }
         $data = $request->validated();
 
@@ -121,6 +129,10 @@ class UserController extends Controller
         $this->authorizeUserManagement();
         if ($user->company_id !== TenantContext::getCompanyId()) {
             abort(Response::HTTP_FORBIDDEN);
+        }
+        // Un super-admin ne peut pas être supprimé depuis l'espace tenant.
+        if ($user->is_super_admin) {
+            abort(Response::HTTP_FORBIDDEN, 'Action non autorisée sur un compte super-admin.');
         }
         $user->delete();
 
